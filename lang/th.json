@@ -154,6 +154,8 @@
   "tip.zoom_out": "ย่อ (Ctrl\u002B−)",
   "tip.zoom_reset": "ขนาดปกติ (Ctrl\u002B0)",
   "tip.zoom_in": "ขยาย (Ctrl\u002B\u002B)",
+  "tip.zoom_slider": "ลากเพื่อขยายหรือย่อ 10–400% ตรงกลางคือ 100% ขยับทีละ 10%",
+  "tip.zoom_percent": "พิมพ์ขนาด เช่น 85 แล้วกด Enter Ctrl\u002B0 กลับ 100%",
   "app.title": "ตารางโน้ต",
   "status.autosave": "บันทึกอัตโนมัติ",
   "status.saved_at": "บันทึกแล้ว {0}",

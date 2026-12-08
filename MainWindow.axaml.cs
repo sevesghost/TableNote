@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -76,6 +77,7 @@ public partial class MainWindow : Window
         UiWatchdog.Start(); // logs to tablenote.log when the UI thread stalls > 2 s
         // UI language + zoom live in settings.json (never note.json). Missing/bad → English, 100 %.
         _settings = AppSettings.Load(_path);
+        _zoomPersisted = _settings.Scale;
         Localizer.SetLanguage(_settings.Language);
         ApplySoundSettings(); // 2.6.0: reminder sound and volume
         // Before anything can write a new side copy: keep an earlier run's note.unsaved.json under its own name.
@@ -130,9 +132,10 @@ public partial class MainWindow : Window
         InitWallpaper();
         InitInk(); // 2.6.1.1: drawing and pictures in layers over the table, pictures in cells
         InitCalendar(); // 2.7.0: after the row-menu features, so "Show in calendar" comes last
-        ZoomOutButton.Click += (_, _) => SetZoom(_settings.Scale - AppSettings.ScaleStep);
-        ZoomInButton.Click += (_, _) => SetZoom(_settings.Scale + AppSettings.ScaleStep);
-        ZoomResetButton.Click += (_, _) => SetZoom(100);
+        ZoomOutButton.Click += (_, _) => ZoomOut();
+        ZoomInButton.Click += (_, _) => ZoomIn();
+        ZoomResetButton.Click += (_, _) => ZoomReset();
+        InitZoomBar();
         AddHandler(InputElement.PointerWheelChangedEvent, OnZoomWheel, RoutingStrategies.Tunnel);
         Localizer.LanguageChanged += ApplyLanguage;
         TopmostBox.PropertyChanged += OnTopmostBoxChanged;
@@ -483,6 +486,7 @@ public partial class MainWindow : Window
         }
         if (e.KeyModifiers.HasFlag(KeyModifiers.Control) && e.Key == Key.Z && !e.KeyModifiers.HasFlag(KeyModifiers.Shift))
         {
+            if (ZoomPercent.IsFocused) return; // the percent box undoes its own typing
             // A TextBox being edited with its own undo history handles Ctrl+Z itself (U9).
             if (FocusedEditingBox() is { CanUndo: true }) return;
             if (FocusedAlertTextBox() is { CanUndo: true }) return;
@@ -494,6 +498,7 @@ public partial class MainWindow : Window
         if ((e.KeyModifiers.HasFlag(KeyModifiers.Control) && e.Key == Key.Y) ||
             (e.KeyModifiers.HasFlag(KeyModifiers.Control) && e.KeyModifiers.HasFlag(KeyModifiers.Shift) && e.Key == Key.Z))
         {
+            if (ZoomPercent.IsFocused) return;
             if (FocusedEditingBox() is { CanRedo: true }) return;
             if (FocusedAlertTextBox() is { CanRedo: true }) return;
             CommitFocusedEdit();
@@ -952,6 +957,10 @@ public partial class MainWindow : Window
         ToolTip.SetTip(ZoomOutButton, T("tip.zoom_out"));
         ToolTip.SetTip(ZoomResetButton, T("tip.zoom_reset"));
         ToolTip.SetTip(ZoomInButton, T("tip.zoom_in"));
+        ToolTip.SetTip(ZoomBarOut, T("tip.zoom_out"));
+        ToolTip.SetTip(ZoomBarIn, T("tip.zoom_in"));
+        ToolTip.SetTip(ZoomSlider, T("tip.zoom_slider"));
+        ToolTip.SetTip(ZoomPercent, T("tip.zoom_percent"));
         ApplyWallpaperTexts();
         ApplySketchTexts();
         ApplyCalendarTexts(); // 2.7.0
@@ -960,25 +969,201 @@ public partial class MainWindow : Window
         ApplyMenuBarTexts();
     }
 
-    private void SetZoom(int scale)
+    private void ZoomIn() => SetZoom(ZoomScale.GridStep(_settings.Scale, 1));
+    private void ZoomOut() => SetZoom(ZoomScale.GridStep(_settings.Scale, -1));
+    private void ZoomReset() => SetZoom(ZoomScale.Default);
+
+    /// <summary>2.8.0: the status-bar slider and the percent box. The toolbar A− / 100% / A+ call the same SetZoom.</summary>
+    private void InitZoomBar()
     {
-        if (_view == ViewMode.Background) return; // Z4
-        var target = Math.Clamp(scale, AppSettings.MinScale, AppSettings.MaxScale);
+        ZoomSlider.Minimum = ZoomScale.SliderMin;
+        ZoomSlider.Maximum = ZoomScale.SliderMax;
+        TableScroll.Focusable = true;
+        // Pictures in cells and on a note layer are drawn inside this host. High quality keeps a 400% scale from
+        // turning a hard edge into a wide smear; the solids stay solid, only the edge is smoothed.
+        RenderOptions.SetBitmapInterpolationMode(ZoomHost, Avalonia.Media.Imaging.BitmapInterpolationMode.HighQuality);
+        ZoomBarOut.Click += (_, _) => ZoomOut();
+        ZoomBarIn.Click += (_, _) => ZoomIn();
+        ZoomSlider.ValueChanged += OnZoomSliderChanged;
+        ZoomSlider.AddHandler(InputElement.PointerPressedEvent, OnZoomSliderPressed, RoutingStrategies.Tunnel);
+        ZoomSlider.AddHandler(InputElement.PointerReleasedEvent, OnZoomSliderReleased, RoutingStrategies.Tunnel);
+        ZoomSlider.PointerCaptureLost += (_, _) => EndZoomDrag();
+        ZoomSlider.AddHandler(InputElement.KeyDownEvent, OnZoomSliderKey, RoutingStrategies.Tunnel);
+        ZoomPercent.GotFocus += (_, _) =>
+        {
+            _zoomPercentDirty = false;
+            ShowZoomPercentEditing();
+            Dispatcher.UIThread.Post(() => { if (ZoomPercent.IsFocused) ZoomPercent.SelectAll(); });
+        };
+        ZoomPercent.LostFocus += (_, _) =>
+        {
+            if (_zoomPercentDirty) CommitZoomPercent();
+            else ShowZoomPercent();
+            _zoomPercentDirty = false;
+        };
+        ZoomPercent.TextChanged += (_, _) =>
+        {
+            if (_zoomPercentWrite || !ZoomPercent.IsFocused) return;
+            _zoomPercentDirty = true;
+        };
+        ZoomPercent.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter)
+            {
+                e.Handled = true;
+                CommitZoomPercent();
+                LeaveZoomPercent();
+            }
+            else if (e.Key == Key.Escape)
+            {
+                e.Handled = true;
+                _zoomPercentDirty = false;
+                ShowZoomPercent();
+                LeaveZoomPercent();
+            }
+        };
+    }
+
+    private bool _zoomInternal;
+    private bool _zoomDragging;
+    private bool _zoomPercentWrite;
+    private bool _zoomPercentDirty;
+    private int _zoomPersisted;
+    private DispatcherTimer? _zoomSaveTimer;
+
+    /// <returns>False when wallpaper mode ignores the change. The caller still shows the percent that is actually in use.</returns>
+    private bool SetZoom(int scale)
+    {
+        if (_view == ViewMode.Background) return false; // Z4
+        var target = ZoomScale.Clamp(scale);
         var changed = target != _settings.Scale;
         _settings.Scale = target;
+        _zoomPercentDirty = false;
         ApplyZoom();
-        if (changed) _settings.Save(_path);
-        StatusText.Text = target >= AppSettings.MaxScale ? Localizer.T("status.zoom_max", target)
-            : target <= AppSettings.MinScale ? Localizer.T("status.zoom_min", target)
+        // A drag writes settings.json once, when the pointer is released. Everything else waits out a short burst.
+        if (changed && !_zoomDragging) ScheduleZoomSave();
+        StatusText.Text = target >= ZoomScale.Max ? Localizer.T("status.zoom_max", target)
+            : target <= ZoomScale.Min ? Localizer.T("status.zoom_min", target)
             : Localizer.T("status.zoom", target);
+        return true;
+    }
+
+    private void ScheduleZoomSave()
+    {
+        _zoomSaveTimer ??= new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ZoomScale.SaveDebounceMs) };
+        _zoomSaveTimer.Stop();
+        _zoomSaveTimer.Tick -= FlushZoomSave;
+        _zoomSaveTimer.Tick += FlushZoomSave;
+        _zoomSaveTimer.Start();
+    }
+
+    private void FlushZoomSave(object? sender, EventArgs e)
+    {
+        _zoomSaveTimer?.Stop();
+        if (_zoomDragging) return;
+        WriteZoomIfChanged();
+    }
+
+    private void WriteZoomIfChanged()
+    {
+        if (_zoomPersisted == _settings.Scale) return;
+        _settings.Save(_path);
+        _zoomPersisted = _settings.Scale;
     }
 
     private void ApplyZoom()
     {
         var f = _settings.Scale / 100.0;
+        // One layout scale on the table region: fonts, row heights, column widths, padding and borders stay in proportion.
+        // Skia draws the glyphs in that scaled space, so the text stays sharp (it is not a stretched bitmap).
         ZoomHost.LayoutTransform = Math.Abs(f - 1) < 0.001 ? null : new ScaleTransform(f, f);
-        ZoomResetButton.Content = _settings.Scale + "%";
-        ReminderPopup.Zoom = f;
+        ZoomResetButton.Content = _settings.Scale.ToString(CultureInfo.InvariantCulture) + "%";
+        // Reminders follow the zoom but stay 50–200%, so a 10% or 400% table does not make the buttons unusable.
+        ReminderPopup.Zoom = ZoomScale.PopupFactor(_settings.Scale);
+        if (!_zoomDragging) SyncSliderThumb();
+        // While the user is still typing, leave their text alone. Otherwise show "85%", even if the box
+        // still has the focus (Enter commits before focus actually moves).
+        if (!_zoomPercentDirty) ShowZoomPercent();
+    }
+
+    private void SyncSliderThumb()
+    {
+        _zoomInternal = true;
+        ZoomSlider.Value = ZoomScale.PercentToSlider(_settings.Scale);
+        _zoomInternal = false;
+    }
+
+    private void ShowZoomPercent()
+    {
+        _zoomPercentWrite = true;
+        ZoomPercent.Text = _settings.Scale.ToString(CultureInfo.InvariantCulture) + "%";
+        _zoomPercentWrite = false;
+    }
+
+    private void ShowZoomPercentEditing()
+    {
+        _zoomPercentWrite = true;
+        ZoomPercent.Text = _settings.Scale.ToString(CultureInfo.InvariantCulture);
+        _zoomPercentWrite = false;
+    }
+
+    private void CommitZoomPercent()
+    {
+        _zoomPercentDirty = false;
+        if (ZoomScale.TryParse(ZoomPercent.Text, out var n)) SetZoom(n);
+        // SetZoom does nothing in wallpaper mode. Always show the zoom that is actually in use, with a %.
+        ShowZoomPercent();
+    }
+
+    private void LeaveZoomPercent()
+    {
+        if (!ZoomPercent.IsFocused) return;
+        // Back to the selected cell when that row is on screen. A hidden row (Hide done) has no cell: FocusCell
+        // would return and leave the caret in the percent box. Focus the table instead, and keep the selection.
+        if (_session.HasSelection && _session.AnchorRow >= 0 && _visibleRows.Contains(_session.AnchorRow))
+            FocusCell(_session.AnchorRow, Math.Max(0, _session.AnchorCol));
+        else if (!TableScroll.Focus())
+            AddRowButton.Focus();
+    }
+
+    private void OnZoomSliderChanged(object? sender, RangeBaseValueChangedEventArgs e)
+    {
+        if (_zoomInternal) return;
+        // The slider can move the thumb before the press handler runs. While the pointer is on it, keep the
+        // thumb under the cursor and snap the zoom; the thumb jumps to the snapped percent when the drag ends.
+        if (!_zoomDragging && ZoomSlider.IsPointerOver) _zoomDragging = true;
+        var zoom = ZoomScale.SnapDrag(ZoomScale.SliderToPercent(e.NewValue));
+        if (zoom == _settings.Scale) return;
+        SetZoom(zoom);
+    }
+
+    private void OnZoomSliderPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.GetCurrentPoint(ZoomSlider).Properties.IsLeftButtonPressed) _zoomDragging = true;
+    }
+
+    private void OnZoomSliderReleased(object? sender, PointerReleasedEventArgs e) => EndZoomDrag();
+
+    private void EndZoomDrag()
+    {
+        if (!_zoomDragging) return;
+        _zoomDragging = false;
+        _zoomSaveTimer?.Stop();
+        SyncSliderThumb();
+        WriteZoomIfChanged();
+    }
+
+    private void OnZoomSliderKey(object? sender, KeyEventArgs e)
+    {
+        var dir = e.Key switch
+        {
+            Key.Left or Key.Down => -1,
+            Key.Right or Key.Up => 1,
+            _ => 0
+        };
+        if (dir == 0) return;
+        e.Handled = true;
+        SetZoom(ZoomScale.Nudge(_settings.Scale, dir));
     }
 
     private void OnZoomWheel(object? sender, PointerWheelEventArgs e)
@@ -986,7 +1171,7 @@ public partial class MainWindow : Window
         if (!e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Alt)) return;
         e.Handled = true; // never scroll the table while Ctrl is held (Z2)
         if (_view == ViewMode.Background || e.Delta.Y == 0) return;
-        SetZoom(_settings.Scale + Math.Sign(e.Delta.Y) * AppSettings.ScaleStep);
+        SetZoom(ZoomScale.Nudge(_settings.Scale, Math.Sign(e.Delta.Y)));
     }
 
     /// <returns>true when the key was a zoom shortcut (Z1, Z15: Ctrl without Alt).</returns>
@@ -995,9 +1180,9 @@ public partial class MainWindow : Window
         if (!e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Alt)) return false;
         int? next = e.Key switch
         {
-            Key.OemPlus or Key.Add => _settings.Scale + AppSettings.ScaleStep,
-            Key.OemMinus or Key.Subtract => _settings.Scale - AppSettings.ScaleStep,
-            Key.D0 or Key.NumPad0 => 100,
+            Key.OemPlus or Key.Add => ZoomScale.Nudge(_settings.Scale, 1),
+            Key.OemMinus or Key.Subtract => ZoomScale.Nudge(_settings.Scale, -1),
+            Key.D0 or Key.NumPad0 => ZoomScale.Default,
             _ => null
         };
         if (next is not int n) return false;
@@ -1070,13 +1255,14 @@ public partial class MainWindow : Window
         var box = new CheckBox { Content = Localizer.T("export.include_hidden"), IsChecked = false, Margin = new Thickness(0, 8, 0, 0) };
         var ok = new Button { Content = Localizer.T("export.continue"), IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
         var cancel = new Button { Content = Localizer.T("common.cancel"), IsCancel = true };
+        var z = ZoomScale.PopupFactor(_settings.Scale);
         var dlg = new Window
         {
-            Title = Localizer.T("export.title"), Width = 380, SizeToContent = SizeToContent.Height, CanResize = false,
+            Title = Localizer.T("export.title"), Width = 380 * z, SizeToContent = SizeToContent.Height, CanResize = false,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, FontFamily = AppFonts.Thai,
             Content = new LayoutTransformControl
             {
-                LayoutTransform = _settings.Scale == 100 ? null : new ScaleTransform(_settings.Scale / 100.0, _settings.Scale / 100.0),
+                LayoutTransform = Math.Abs(z - 1) < 0.001 ? null : new ScaleTransform(z, z),
                 Child = new StackPanel
                 {
                     Margin = new Thickness(14), Spacing = 6,
@@ -2114,11 +2300,11 @@ public partial class MainWindow : Window
             }
             var lang = new NativeMenuItem(Localizer.T("tray.language")) { Menu = langMenu };
             var zin = new NativeMenuItem(Localizer.T("tray.zoom_in"));
-            zin.Click += (_, _) => SetZoom(_settings.Scale + AppSettings.ScaleStep);
+            zin.Click += (_, _) => ZoomIn();
             var zout = new NativeMenuItem(Localizer.T("tray.zoom_out"));
-            zout.Click += (_, _) => SetZoom(_settings.Scale - AppSettings.ScaleStep);
+            zout.Click += (_, _) => ZoomOut();
             var zreset = new NativeMenuItem(Localizer.T("tray.zoom_reset"));
-            zreset.Click += (_, _) => SetZoom(100);
+            zreset.Click += (_, _) => ZoomReset();
             var center = new NativeMenuItem(Localizer.T("tray.center"));
             center.Click += (_, _) => CenterEditor();
             var quit = new NativeMenuItem(Localizer.T("tray.quit"));

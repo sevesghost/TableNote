@@ -547,7 +547,7 @@ public sealed class ViewImageOptions
     /// <summary>Row indexes on screen, in order. When set, hide-done is not applied again.</summary>
     public IReadOnlyList<int>? VisibleRows { get; init; }
     public DateTime? Now { get; init; }
-    /// <summary>Accepted and ignored. Callers pass the live zoom so a 80–200% view does not resize the file.</summary>
+    /// <summary>Accepted and ignored. Callers pass the live zoom so the on-screen zoom does not resize the file.</summary>
     public double Zoom { get; init; } = 1;
     /// <summary>
     /// Column left out of the picture. Null uses <see cref="ViewImage.DefaultIsHidden"/> (width &lt;= 0).

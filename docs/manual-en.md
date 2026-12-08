@@ -10,7 +10,7 @@ TableNote is a spreadsheet-style task list, similar to Excel, that reminds you w
 2. Click any cell and start typing. TableNote **saves automatically** about 1.5 seconds after you stop typing, so you never need to save by hand.
 3. Only one TableNote window can be open at a time. If you launch it again, the existing window is used.
 4. While you edit the table, TableNote has an icon on the taskbar and a **TableNote** icon in the system tray in the corner of the screen. In wallpaper mode (section 8) only the tray icon remains.
-5. The toolbar has one row of everyday buttons: **+ Row**, **− Row**, **+ Column**, **Colors**, **Hide done rows**, **Sort by due**, **A−** / **100%** / **A+**, **Export** and **Wallpaper**. Everything else is in the menu bar: **File** (copy, export, export image, print, set as wallpaper), **Table** (colours, rows, columns, sort, add alert box), **Column**, **Row**, **View** (hide done, sort, zoom, language, and **System**: always on top, lock position, launch at sign-in, mute reminders) and **Help** (help, change log).
+5. The toolbar has one row of everyday buttons: **+ Row**, **− Row**, **+ Column**, **Colors**, **Hide done rows**, **Sort by due**, **A−** / **100%** / **A+**, **Export** and **Wallpaper**. The status bar at the bottom right has the zoom slider (see section 12). Everything else is in the menu bar: **File** (copy, export, export image, print, set as wallpaper), **Table** (colours, rows, columns, sort, add alert box), **Column**, **Row**, **View** (hide done, sort, zoom, language, and **System**: always on top, lock position, launch at sign-in, mute reminders) and **Help** (help, change log).
 
 > **Reminders work only while TableNote is running**
 >
@@ -318,11 +318,12 @@ Yes: use **Export** and choose .txt, .csv or .xlsx (see section 13). You can als
 
 ## 12. Resizing the display (zoom)
 
-- Use the **A−**, **100%** and **A+** buttons on the toolbar, **View** in the menu bar, or the tray menu.
-- Or press **Ctrl++** to zoom in, **Ctrl+−** to zoom out, and **Ctrl+0** to go back to 100%. You can also hold **Ctrl** and turn the mouse wheel.
-- The zoom goes from 80% to 200% in steps of 10%. The status bar shows the current size each time you change it.
-- Zoom scales the alert boxes and the table; the menu, the toolbar and the status bar keep their size (from 2.6.0). The table on the wallpaper uses the same zoom.
-- The zoom level is saved in `settings.json`, next to `note.json`, so TableNote remembers it next time. If `settings.json` is damaged or missing, the zoom goes back to 100%.
+- The status bar at the bottom right has the same kind of control as Excel: **−**, a slider, **+**, and the current percent.
+- Drag the slider to zoom. **100% is the middle.** The left half is 10–100%, the right half is 100–400%. The zoom snaps by 10% while you drag, and it sticks on 100% when the thumb passes close to the middle.
+- **−** and **+** go to the next multiple of 10. From 85%, **+** goes to 90% and **−** goes to 80%. Ctrl++ / Ctrl+− and Ctrl with the mouse wheel add or subtract 10 (from 85%, Ctrl++ goes to 95%).
+- Click the percent and type an exact size, for example **85** or **๘๕**, then press Enter (or click somewhere else). **5** becomes 10% and **900** or a longer number becomes 400%. Press **Ctrl+0** to go back to 100%. The toolbar **A−** / **100%** / **A+** buttons, **View**, and the tray menu do the same thing as **−** / **+**.
+- Zoom scales the alert boxes and the table together (text, row heights, column widths, padding and borders), so the layout keeps its shape and the text stays sharp. The menu, the toolbar and the status bar keep their size. The table on the wallpaper uses the same zoom.
+- The zoom level is saved in `settings.json`, next to `note.json`, so TableNote remembers it next time, including a size that is not a multiple of 10. If `settings.json` is damaged or missing, or the saved zoom is outside 10–400%, the zoom goes back to 100%.
 
 ## 13. Exporting the table
 

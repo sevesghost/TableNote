@@ -70,7 +70,7 @@ public partial class MainWindow
         if (_view != ViewMode.Edit) return false;
         if (e.Key == Key.F && e.KeyModifiers == KeyModifiers.Control) { e.Handled = true; OpenFind(); return true; }
         if (e.Key == Key.F3) { e.Handled = true; FindStep(e.KeyModifiers.HasFlag(KeyModifiers.Shift) ? -1 : 1); return true; }
-        if (e.Key == Key.Escape && FindBar.IsVisible && !(FocusedCellBox() is { IsReadOnly: false }) && !FormulaBox.IsFocused)
+        if (e.Key == Key.Escape && FindBar.IsVisible && !(FocusedCellBox() is { IsReadOnly: false }) && !FormulaBox.IsFocused && !ZoomPercent.IsFocused)
         {
             e.Handled = true;
             CloseFind();
