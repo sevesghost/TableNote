@@ -252,7 +252,7 @@
               Background="#FFF8E0" BorderBrush="#E4D08A" BorderThickness="1" CornerRadius="6">
         <StackPanel Orientation="Horizontal" Spacing="2">
           <Button x:Name="ZoomBarOut" Classes="zoomstep" Content="−"/>
-          <Slider x:Name="ZoomSlider" Width="120" Height="22" MinHeight="0" Maximum="1000" Minimum="0"
+          <Slider x:Name="ZoomSlider" Width="200" Height="22" MinHeight="0"
                   VerticalAlignment="Center" SmallChange="1" LargeChange="10"/>
           <Button x:Name="ZoomBarIn" Classes="zoomstep" Content="+"/>
           <TextBox x:Name="ZoomPercent" Width="64" MinWidth="64" MinHeight="0" Height="24"

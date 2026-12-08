@@ -319,9 +319,9 @@ Yes: use **Export** and choose .txt, .csv or .xlsx (see section 13). You can als
 ## 12. Resizing the display (zoom)
 
 - The status bar at the bottom right has the same kind of control as Excel: **−**, a slider, **+**, and the current percent.
-- Drag the slider to zoom. **100% is the middle.** The left half is 10–100%, the right half is 100–400%, and the zoom snaps by 10% while you drag.
-- **−** and **+** (and Ctrl++ / Ctrl+−, and Ctrl with the mouse wheel) move by 10%. From 85%, **+** goes to 95%.
-- Click the percent and type an exact size, for example **85**, then press Enter (or click somewhere else). **5** becomes 10% and **900** becomes 400%. Double-click the percent, or press **Ctrl+0**, to go back to 100%. The toolbar **A−** / **100%** / **A+** buttons, **View**, and the tray menu do the same thing.
+- Drag the slider to zoom. **100% is the middle.** The left half is 10–100%, the right half is 100–400%. The zoom snaps by 10% while you drag, and it sticks on 100% when the thumb passes close to the middle.
+- **−** and **+** go to the next multiple of 10. From 85%, **+** goes to 90% and **−** goes to 80%. Ctrl++ / Ctrl+− and Ctrl with the mouse wheel add or subtract 10 (from 85%, Ctrl++ goes to 95%).
+- Click the percent and type an exact size, for example **85** or **๘๕**, then press Enter (or click somewhere else). **5** becomes 10% and **900** or a longer number becomes 400%. Press **Ctrl+0** to go back to 100%. The toolbar **A−** / **100%** / **A+** buttons, **View**, and the tray menu do the same thing as **−** / **+**.
 - Zoom scales the alert boxes and the table together (text, row heights, column widths, padding and borders), so the layout keeps its shape and the text stays sharp. The menu, the toolbar and the status bar keep their size. The table on the wallpaper uses the same zoom.
 - The zoom level is saved in `settings.json`, next to `note.json`, so TableNote remembers it next time, including a size that is not a multiple of 10. If `settings.json` is damaged or missing, or the saved zoom is outside 10–400%, the zoom goes back to 100%.
 

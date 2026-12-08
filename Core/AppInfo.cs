@@ -159,10 +159,11 @@ Back to editing :: click the tray icon, Tray → Edit table, Ctrl+Shift+E, or st
 Calendar on the wallpaper :: View → Calendar on the wallpaper (or in the calendar): at the bottom right of the screen, with the table or alone; Tray → Calendar opens the calendar without leaving the wallpaper
 
 # Size and language
-The status bar (bottom right) :: − slider + and a percent. Drag the slider (100% is the middle; it snaps by 10%), or click the percent and type an exact size, for example 85, then Enter
-Double-click the percent, or Ctrl 0 :: back to 100%
-Ctrl + / Ctrl − / Ctrl 0 :: larger / smaller / 100% (10–400%)
-Ctrl+mouse wheel, or A− 100% A+ on the toolbar :: the same zoom, 10% at a time
+The status bar (bottom right) :: − slider + and a percent. Drag the slider (100% is the middle; it snaps by 10% and sticks on 100% when you pass close). − and + go to the next multiple of 10 (85 becomes 90 or 80). Click the percent and type an exact size, for example 85, then Enter
+Ctrl 0 :: back to 100%
+Ctrl + / Ctrl − :: add or subtract 10 (10–400%). From 85, Ctrl + goes to 95
+Ctrl+mouse wheel :: the same as Ctrl + / Ctrl −
+A− 100% A+ on the toolbar :: the same as − / + / 100% on the status bar
 The whole table scales together (text, row heights, column widths, padding, borders), so the layout keeps its shape. The menu, toolbar and status bar stay the same size.
 View → Language :: switch the language (kept in settings.json)
 
@@ -331,10 +332,11 @@ Ctrl+Z / Ctrl+Y ระหว่างวาด :: ย้อนกลับ / ท
 ปฏิทินบนวอลเปเปอร์ :: มุมมอง → ปฏิทินบนวอลเปเปอร์ (หรือตั้งในหน้าต่างปฏิทิน) วางไว้มุมขวาล่างของจอ คู่กับตารางหรือเฉพาะปฏิทิน ถาด → ปฏิทิน เปิดปฏิทินได้โดยไม่ต้องออกจากวอลเปเปอร์
 
 # ขนาดตัวอักษรและภาษา
-แถบสถานะ (มุมขวาล่าง) :: ปุ่ม − แถบเลื่อน ปุ่ม + และตัวเลขเปอร์เซ็นต์ ลากแถบเลื่อน (100% อยู่ตรงกลาง ขยับทีละ 10%) หรือคลิกตัวเลขแล้วพิมพ์ขนาดที่ต้องการ เช่น 85 แล้วกด Enter
-ดับเบิลคลิกตัวเลข หรือ Ctrl 0 :: กลับ 100%
-Ctrl + / Ctrl − / Ctrl 0 :: ขยาย / ย่อ / กลับ 100% (10–400%)
-Ctrl+ล้อเมาส์ หรือปุ่ม A− 100% A+ บนแถบเครื่องมือ :: ซูมเดียวกัน ทีละ 10%
+แถบสถานะ (มุมขวาล่าง) :: ปุ่ม − แถบเลื่อน ปุ่ม + และตัวเลขเปอร์เซ็นต์ ลากแถบเลื่อน (100% อยู่ตรงกลาง ขยับทีละ 10% และติดที่ 100% เมื่อลากผ่านใกล้) ปุ่ม − และ + ไปที่จำนวนเต็มสิบถัดไป (85 เป็น 90 หรือ 80) คลิกตัวเลขแล้วพิมพ์ขนาดที่ต้องการ เช่น 85 แล้วกด Enter
+Ctrl 0 :: กลับ 100%
+Ctrl + / Ctrl − :: บวกหรือลบ 10 (10–400%) จาก 85 กด Ctrl + จะเป็น 95
+Ctrl+ล้อเมาส์ :: เหมือน Ctrl + / Ctrl −
+ปุ่ม A− 100% A+ บนแถบเครื่องมือ :: เหมือนปุ่ม − / + / 100% บนแถบสถานะ
 ตารางทั้งตารางขยายพร้อมกัน (ตัวอักษร ความสูงแถว ความกว้างคอลัมน์ ช่องว่าง เส้นขอบ) สัดส่วนจึงไม่เปลี่ยน เมนู แถบเครื่องมือ และแถบสถานะขนาดเท่าเดิม
 มุมมอง → ภาษา :: สลับภาษา (จำไว้ใน settings.json)
 
@@ -358,7 +360,7 @@ tablenote.log :: บันทึกการทำงานของโปรแ
 @"TableNote " + Version + @" — built 8 Dec 2026 (Bangkok time, UTC+7)
 
 8 Dec 2026 — 2.8.0
-New: an Excel-style zoom on the status bar (bottom right): −, a slider, + and a percent you can click and type (for example 85). The middle of the slider is 100%, and dragging snaps by 10%. Double-click the percent, or Ctrl+0, returns to 100%. Zoom now runs from 10% to 400% (was 80–200%). The whole table scales together — text, row heights, column widths, padding and borders — so the layout keeps its shape, and the text stays sharp. The menu, toolbar and status bar stay the same size. Ctrl+mouse wheel and Ctrl++ / Ctrl+− / Ctrl+0 work as before, and the toolbar A− / 100% / A+ buttons stay. The level is still saved in settings.json (uiScale).
+New: an Excel-style zoom on the status bar (bottom right): −, a slider, + and a percent you can click and type (for example 85, or Thai digits). The middle of the slider is 100%. Dragging snaps by 10% and sticks to 100% when you pass close. − and + go to the next multiple of 10 (85 becomes 90 or 80). Ctrl+0 returns to 100%. Zoom runs from 10% to 400% (was 80–200%). The whole table scales together — text, row heights, column widths, padding and borders — so the layout keeps its shape, and the text stays sharp. The menu, toolbar and status bar stay the same size. Ctrl+mouse wheel and Ctrl++ / Ctrl+− add or subtract 10. The toolbar A− / 100% / A+ buttons match − / + / 100%. The level is saved in settings.json (uiScale): a drag is written when you let go, other changes a moment later.
 
 24 Nov 2026 — 2.7.0
 New: Calendar (toolbar, F9, Table → Calendar…, the tray menu): the month with every row that has a due date on its day, coloured like the table, with the details when you point at it; coming rounds of repeating tasks show with 🔁.
@@ -441,7 +443,7 @@ Popup left open no longer says 'missed'; wrong field types no longer wipe the ta
 " + BuildNote + @"
 
 8 ธ.ค. 2026 — 2.8.0
-ใหม่: ซูมแบบ Excel บนแถบสถานะ (มุมขวาล่าง): ปุ่ม − แถบเลื่อน ปุ่ม + และตัวเลขเปอร์เซ็นต์ที่คลิกแล้วพิมพ์ได้ (เช่น 85) ตรงกลางของแถบเลื่อนคือ 100% และลากแล้วขยับทีละ 10% ดับเบิลคลิกตัวเลข หรือ Ctrl+0 กลับเป็น 100% ซูมได้ตั้งแต่ 10% ถึง 400% (เดิม 80–200%) ตารางทั้งตารางขยายพร้อมกัน ทั้งตัวอักษร ความสูงแถว ความกว้างคอลัมน์ ช่องว่าง และเส้นขอบ สัดส่วนจึงไม่เปลี่ยน และตัวอักษรยังคม เมนู แถบเครื่องมือ และแถบสถานะขนาดเท่าเดิม Ctrl+ล้อเมาส์ และ Ctrl++ / Ctrl+− / Ctrl+0 ใช้ได้เหมือนเดิม และปุ่ม A− / 100% / A+ บนแถบเครื่องมือยังอยู่ ระดับซูมยังจำไว้ใน settings.json (uiScale)
+ใหม่: ซูมแบบ Excel บนแถบสถานะ (มุมขวาล่าง): ปุ่ม − แถบเลื่อน ปุ่ม + และตัวเลขเปอร์เซ็นต์ที่คลิกแล้วพิมพ์ได้ (เช่น 85 หรือเลขไทย) ตรงกลางของแถบเลื่อนคือ 100% ลากแล้วขยับทีละ 10% และติดที่ 100% เมื่อลากผ่านใกล้ ปุ่ม − และ + ไปที่จำนวนเต็มสิบถัดไป (85 เป็น 90 หรือ 80) Ctrl+0 กลับเป็น 100% ซูมได้ตั้งแต่ 10% ถึง 400% (เดิม 80–200%) ตารางทั้งตารางขยายพร้อมกัน ทั้งตัวอักษร ความสูงแถว ความกว้างคอลัมน์ ช่องว่าง และเส้นขอบ สัดส่วนจึงไม่เปลี่ยน และตัวอักษรยังคม เมนู แถบเครื่องมือ และแถบสถานะขนาดเท่าเดิม Ctrl+ล้อเมาส์ และ Ctrl++ / Ctrl+− บวกหรือลบ 10 ปุ่ม A− / 100% / A+ บนแถบเครื่องมือทำเหมือน − / + / 100% ระดับซูมจำไว้ใน settings.json (uiScale) การลากบันทึกเมื่อปล่อยเมาส์ การซูมแบบอื่นบันทึกอีกครู่หนึ่ง
 
 24 พ.ย. 2026 — 2.7.0
 ใหม่: ปฏิทิน (ปุ่ม ปฏิทิน, F9, ตาราง → ปฏิทิน…, เมนูที่ถาด) ดูทั้งเดือน ทุกแถวที่มีกำหนดส่งแสดงในวันของมัน สีเหมือนในตาราง ชี้เพื่อดูรายละเอียด รอบถัดไปของงานที่ทำซ้ำแสดงด้วย 🔁

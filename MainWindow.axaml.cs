@@ -77,6 +77,7 @@ public partial class MainWindow : Window
         UiWatchdog.Start(); // logs to tablenote.log when the UI thread stalls > 2 s
         // UI language + zoom live in settings.json (never note.json). Missing/bad → English, 100 %.
         _settings = AppSettings.Load(_path);
+        _zoomPersisted = _settings.Scale;
         Localizer.SetLanguage(_settings.Language);
         ApplySoundSettings(); // 2.6.0: reminder sound and volume
         // Before anything can write a new side copy: keep an earlier run's note.unsaved.json under its own name.
@@ -968,13 +969,19 @@ public partial class MainWindow : Window
         ApplyMenuBarTexts();
     }
 
-    private void ZoomIn() => SetZoom(ZoomScale.Nudge(_settings.Scale, 1));
-    private void ZoomOut() => SetZoom(ZoomScale.Nudge(_settings.Scale, -1));
+    private void ZoomIn() => SetZoom(ZoomScale.GridStep(_settings.Scale, 1));
+    private void ZoomOut() => SetZoom(ZoomScale.GridStep(_settings.Scale, -1));
     private void ZoomReset() => SetZoom(ZoomScale.Default);
 
     /// <summary>2.8.0: the status-bar slider and the percent box. The toolbar A− / 100% / A+ call the same SetZoom.</summary>
     private void InitZoomBar()
     {
+        ZoomSlider.Minimum = ZoomScale.SliderMin;
+        ZoomSlider.Maximum = ZoomScale.SliderMax;
+        TableScroll.Focusable = true;
+        // Pictures in cells and on a note layer are drawn inside this host. High quality keeps a 400% scale from
+        // turning a hard edge into a wide smear; the solids stay solid, only the edge is smoothed.
+        RenderOptions.SetBitmapInterpolationMode(ZoomHost, Avalonia.Media.Imaging.BitmapInterpolationMode.HighQuality);
         ZoomBarOut.Click += (_, _) => ZoomOut();
         ZoomBarIn.Click += (_, _) => ZoomIn();
         ZoomSlider.ValueChanged += OnZoomSliderChanged;
@@ -1015,32 +1022,53 @@ public partial class MainWindow : Window
                 LeaveZoomPercent();
             }
         };
-        ZoomPercent.DoubleTapped += (_, e) =>
-        {
-            e.Handled = true;
-            _zoomPercentDirty = false;
-            ZoomReset();
-            LeaveZoomPercent();
-        };
     }
 
     private bool _zoomInternal;
     private bool _zoomDragging;
     private bool _zoomPercentWrite;
     private bool _zoomPercentDirty;
+    private int _zoomPersisted;
+    private DispatcherTimer? _zoomSaveTimer;
 
-    private void SetZoom(int scale)
+    /// <returns>False when wallpaper mode ignores the change. The caller still shows the percent that is actually in use.</returns>
+    private bool SetZoom(int scale)
     {
-        if (_view == ViewMode.Background) return; // Z4
+        if (_view == ViewMode.Background) return false; // Z4
         var target = ZoomScale.Clamp(scale);
         var changed = target != _settings.Scale;
         _settings.Scale = target;
         _zoomPercentDirty = false;
         ApplyZoom();
-        if (changed) _settings.Save(_path);
+        // A drag writes settings.json once, when the pointer is released. Everything else waits out a short burst.
+        if (changed && !_zoomDragging) ScheduleZoomSave();
         StatusText.Text = target >= ZoomScale.Max ? Localizer.T("status.zoom_max", target)
             : target <= ZoomScale.Min ? Localizer.T("status.zoom_min", target)
             : Localizer.T("status.zoom", target);
+        return true;
+    }
+
+    private void ScheduleZoomSave()
+    {
+        _zoomSaveTimer ??= new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ZoomScale.SaveDebounceMs) };
+        _zoomSaveTimer.Stop();
+        _zoomSaveTimer.Tick -= FlushZoomSave;
+        _zoomSaveTimer.Tick += FlushZoomSave;
+        _zoomSaveTimer.Start();
+    }
+
+    private void FlushZoomSave(object? sender, EventArgs e)
+    {
+        _zoomSaveTimer?.Stop();
+        if (_zoomDragging) return;
+        WriteZoomIfChanged();
+    }
+
+    private void WriteZoomIfChanged()
+    {
+        if (_zoomPersisted == _settings.Scale) return;
+        _settings.Save(_path);
+        _zoomPersisted = _settings.Scale;
     }
 
     private void ApplyZoom()
@@ -1083,16 +1111,18 @@ public partial class MainWindow : Window
     {
         _zoomPercentDirty = false;
         if (ZoomScale.TryParse(ZoomPercent.Text, out var n)) SetZoom(n);
-        else ShowZoomPercent();
+        // SetZoom does nothing in wallpaper mode. Always show the zoom that is actually in use, with a %.
+        ShowZoomPercent();
     }
 
     private void LeaveZoomPercent()
     {
         if (!ZoomPercent.IsFocused) return;
-        // Back to the selected cell, so the next key edits the table. Window.Focus() does not take focus off the box.
-        if (_session.Doc.Rows.Count > 0 && _session.HasSelection && _session.AnchorRow >= 0)
+        // Back to the selected cell when that row is on screen. A hidden row (Hide done) has no cell: FocusCell
+        // would return and leave the caret in the percent box. Focus the table instead, and keep the selection.
+        if (_session.HasSelection && _session.AnchorRow >= 0 && _visibleRows.Contains(_session.AnchorRow))
             FocusCell(_session.AnchorRow, Math.Max(0, _session.AnchorCol));
-        else
+        else if (!TableScroll.Focus())
             AddRowButton.Focus();
     }
 
@@ -1102,7 +1132,7 @@ public partial class MainWindow : Window
         // The slider can move the thumb before the press handler runs. While the pointer is on it, keep the
         // thumb under the cursor and snap the zoom; the thumb jumps to the snapped percent when the drag ends.
         if (!_zoomDragging && ZoomSlider.IsPointerOver) _zoomDragging = true;
-        var zoom = ZoomScale.Snap(ZoomScale.SliderToPercent(e.NewValue));
+        var zoom = ZoomScale.SnapDrag(ZoomScale.SliderToPercent(e.NewValue));
         if (zoom == _settings.Scale) return;
         SetZoom(zoom);
     }
@@ -1118,7 +1148,9 @@ public partial class MainWindow : Window
     {
         if (!_zoomDragging) return;
         _zoomDragging = false;
+        _zoomSaveTimer?.Stop();
         SyncSliderThumb();
+        WriteZoomIfChanged();
     }
 
     private void OnZoomSliderKey(object? sender, KeyEventArgs e)
