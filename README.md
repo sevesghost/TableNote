@@ -260,7 +260,7 @@ Want to fix a bug or add a language? See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Version history
 
-See [CHANGELOG.md](CHANGELOG.md).
+Every published release is in [CHANGELOG.md](CHANGELOG.md) (Thai, then English). Downloads are on the [Releases](https://github.com/sevesghost/TableNote/releases) page.
 
 ## License
 

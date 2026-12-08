@@ -240,7 +240,9 @@ dotnet publish -c Release -r win-x64 --self-contained true \
 
 ## ประวัติรุ่น
 
-ดู [CHANGELOG.th.md](CHANGELOG.th.md)
+บันทึกของทุกรุ่นที่เผยแพร่ (ภาษาไทยก่อน แล้วภาษาอังกฤษ) อยู่ใน [CHANGELOG.md](CHANGELOG.md) ดาวน์โหลดอยู่ที่หน้า [Releases](https://github.com/sevesghost/TableNote/releases)
+
+รายละเอียดฉบับภาษาไทย: [CHANGELOG.th.md](CHANGELOG.th.md)
 
 ## สัญญาอนุญาต
 

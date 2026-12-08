@@ -1,142 +1,300 @@
 # Changelog
 
-All notable changes to TableNote. [ภาษาไทย](CHANGELOG.th.md)
+บันทึกของทุกรุ่นที่เผยแพร่ ดาวน์โหลดได้ที่หน้า [Releases](https://github.com/sevesghost/TableNote/releases)
 
-- **2.8.0** (8 December 2026)
-  - New: an Excel-style zoom on the status bar (bottom right of the window): **−**, a slider, **+**, and a percent you can click and type (for example 85, or Thai digits ๘๕). The slider runs from 10% to 400%, with **100% in the middle**. Dragging snaps by 10% and sticks to 100% when the thumb passes close to the middle. **−** / **+** go to the next multiple of 10 (from 85, + goes to 90 and − goes to 80). Ctrl+mouse wheel and Ctrl++ / Ctrl+− add or subtract 10. Ctrl+0 returns to 100%. The toolbar **A− / 100% / A+** buttons, **View**, and the tray menu do the same as **−** / **+**. A slider drag is written to `settings.json` once, when you let go; other zoom changes are written a moment later.
-  - The table scales as one piece. The alert boxes and the table (including note layers) sit in one layout scale, so fonts, row heights, column widths, cell padding and borders stay in proportion. Text is drawn at the scaled size, so it stays sharp. Scrollbars are inside that region, so the scroll range grows and shrinks with the zoom. The menu, toolbar, formula bar, activity bar and the zoom control itself stay at 100%.
-  - The level is saved in `settings.json` as `uiScale` (the same field as before). A typed 85 is kept. A value outside 10–400 is treated as a broken file and becomes 100. `note.json` is unchanged.
-  - Pop-up windows that were built for the old 80–200% range (reminders, the sound dialog, the "include hidden rows" question) follow the zoom but stay within 50–200%, so a 10% or 400% table does not make their buttons unusably small or larger than the screen. The calendar, a day's pop-up, the days counter and Help keep the size limits they already had.
-  - Tests: `tests/ZoomTests` (the 10–400 scale, snapping, the slider with 100% in the middle, saving 85%, and the window driven headless at 50%, 100% and 200%).
-- **2.7.0** (24 November 2026)
-  - New: **Calendar** — **Calendar** on the toolbar, F9, **Table → Calendar…** or **Calendar** in the tray menu. A month of six weeks (◀ ▶ or PageUp / PageDown; **Today** or Home) where every row with a due date is on its day: its time and title, coloured like the table (overdue light red, due today yellow, done faded and struck through, or the row's own colour); a day with more than fits says "+ N more". Point at a day or an item for the details: time, title, status, repeat, advance reminders, the row number and the detail text. Coming rounds of a repeating task (daily, weekly, monthly) are shown on their days with 🔁 before they exist (the row of the next round is still added when the round before is done). **Hide done** and **Week starts on** (Sunday / Monday) at the bottom. The calendar keeps nothing of its own: its items are the table's rows, and the open calendar follows every change of the table.
-  - New: **a day's pop-up table** — click a day (or select it with the arrows and press Enter). Its rows are the table's own rows due that day, with the table's columns (status, choice and check columns as in the table, a days counter shown) and a **Time** (empty = all day). What you type there is in the table at once, each change one undo step of the table (Ctrl+Z / Ctrl+Y work in the calendar and the pop-up too), and a change made in the table shows in the open pop-up (never redrawn while you are typing in it). **+ Row** adds a row to the table due that day: the empty rows at the end of the table are used first (a row with text, a picture, a colour, a repeat, a reminder, a detail table or history is not empty), else a new last row; the time is 09:00 (today: the next whole hour). **− Row** deletes the selected row from the table (asks when it has text). **⏰** advance reminders, **🔁** repeat and the status work as in the table (Done adds the next round). **Move to** another day keeps the time; **Remove the date** takes the row off the calendar and keeps it in the table. **◀ ▶** go to the day before / after. **↗** brings the editor forward with the row selected (from the tray or the wallpaper too; a done row hidden by Hide done rows is shown); the other way, a row's right-click menu → **Show in calendar** opens the calendar on that row's day with the row selected.
-  - New: **rows written before the calendar** — every row with a due date is on the calendar by itself (nothing to move; **Go to…** jumps to any month). **Put existing rows… (N)** at the top right of the calendar lists the rows with text but no due date (or one that can't be read), with a date written in the row if there is one — in its title, a column of dates or its text: `15/12/2569`, `2026-12-15`, `5.1.2027`, `5 ม.ค. 2570 9.30 น.`, `Jan 5, 2026` (a year is needed; phone numbers, versions, prices and `1/2` are not dates) — ticked at first. The ticked rows go on the date found in them or on the date picked, at its time or the time picked (empty = all day), as one undo step; a past day pops no reminder. The same list opens from a day's pop-up (**+ Existing rows…**, on that day) and from a row's right-click menu (**Put on the calendar…**, that row and the other selected rows ticked). A table without a due date column gets an **Add the due date column** button in the calendar.
-  - Reminders: the calendar's rows remind like every row (on time, ⏰ in advance, snooze, done). A due moment that has already passed when it is set from the calendar (a row put on a past day, a time moved earlier) does not pop a reminder; the row shows as overdue until it is done. The table's own date editor is unchanged.
-  - New: **the calendar on the wallpaper, bottom right** — the calendar's **On the wallpaper** (or **View → Calendar on the wallpaper**): **Bottom right, with the table** or **Bottom right, calendar only** (no table card). While the table is on the wallpaper, a card at the bottom right of that monitor's work area (above the taskbar) shows today in large, the month with today marked and a dot under each day with rows due (red overdue, orange today, brown later, grey done), and what is overdue (two at most) and what comes next within 31 days, with when, the time and the title. It is redrawn with the table (a change, a task turning overdue, a new day). **Tray → Calendar** opens the calendar without leaving the wallpaper, and its changes redraw it. Off unless chosen.
-  - The calendar's settings are in `settings.json` (`calendarWallpaper`: `corner` / `only`, `calendarWeekStart`: `1` for weeks from Monday, `calendarHideDone`), each written only when it is not the default. `note.json` and its format are unchanged.
-  - Thai: month and day names in Thai, with the Buddhist year beside the CE year ("พฤศจิกายน 2026 (พ.ศ. 2569)"); dates are still stored and typed as CE.
-  - Tests: `tests/CalendarTests` (the month grid, rows by day, coming rounds, adding / moving rows, reminders of past moments, texts, settings, the calendar and its pop-up driven with the mouse and keys against the real table, and the calendar on a fake wallpaper).
-- **2.6.1.1** (23 November 2026)
-  - New: **draw on the table, in layers**. **Draw** on the toolbar (or **Table → Draw on the table**) turns drawing on: the layers over the table take the mouse and a drawing bar shows under the toolbar; **Done** or Esc turns it off and the table works as usual, with the layers still shown. The drawing scrolls with the table (it is kept in table coordinates, like a shape in Excel: it does not follow a row that is moved, sorted or hidden).
-  - Tools: **Pen** (P), **Eraser** (E) — cuts the lines it passes over on the active layer; a stylus's eraser end erases too —, **Ruler** (R) for straight lines with a guide and the length and angle (Shift keeps 15° steps), and **Move** (M) for pictures. **Colour** (11 swatches or any `#RRGGBB`), **Size** 1–60 (the eraser has its own), **Sharpness 0–100 %** per layer: how clear the layer is drawn (100 % clear, 50 % half faded), for its drawing and pictures, shown at once on the slider and the layer's name. **Clear all** empties the active layer after asking. Undo / redo with ↩ ↪ or Ctrl+Z / Ctrl+Y while drawing (up to 100 steps; the table's own undo is untouched). The mouse wheel still scrolls the table.
-  - **Layers**: up to 10. Each has a tick to show or hide it; click a name to draw on that layer. **+ Layer**, **Rename**, **Delete layer** (asks when it has something on it; undo brings it back). **View → Note layers** shows or hides each layer (or all) without turning drawing on.
-  - **Pictures on a layer**: **+ Picture** puts a PNG, JPEG, BMP, GIF or WebP picture (up to 20 MB) on the active layer, at most 320 px at first; with **Move**, drag it, drag its corner to resize (same shape; Shift for any shape), Delete or **Delete picture** removes it. Up to 100 pictures.
-  - New: **pictures in cells**. Right-click a cell → **Insert picture in cell…** (or **Table → Picture in the selected cell…**). The cell gets a **Picture ▾ / ▸** button: open, the picture shows under the cell's text (at most 180 px high; click it to see it whole); closed, only the button stays. Open / closed is kept per cell. The cell menu also has **Change picture…**, **Show / Hide picture** and **Remove picture…**.
-  - Kept in `layers.json` next to `note.json` (written to a .tmp file and swapped in; the file before is kept as `layers.json.prev`), pictures copied into the `images` folder beside it. `note.json` and its format are unchanged. A `layers.json` that can't be read is kept as `layers.json.bad-…`. Pictures in cells are tied to the row and column ids, so they stay with the cell when rows or columns move; they are not copied with Copy / Paste.
-  - Not yet: the layers and cell pictures are not part of image export, print or the wallpaper picture.
-  - Tests: `tests/SketchTests` (eraser, ruler, sharpness, layers, pictures, `layers.json`, and the window driven with the mouse and keys, headless).
-- **2.6.1** (22 November 2026)
-  - Faster start: the Windows exe now carries its code compiled ahead of time (ReadyToRun, one composite image for .NET, Avalonia and TableNote). Trimming had dropped the precompiled code that .NET ships, so every start compiled the whole program again; TableNote now opens about 3 to 4 times sooner. Measurements and the reasons for each setting: [docs/performance.md](docs/performance.md).
-  - Lighter: the exe is no longer compressed inside, so its code is used straight from the file instead of being unpacked into memory at every start, and tiered compilation is off, so the precompiled code is not compiled a second time in the background during the first half minute (far less CPU after a start, and less memory).
-  - The loading screen waits at most 0.3 s (was 1.2 s) when the table is ready sooner.
-  - Lighter table cells: a cell (and a column header) uses a slim template with the same border, padding, text, caret and selection colours, but without the validation, placeholder, side slots and the two scroll bars of the standard text box (about 5 parts instead of about 20). Building the table takes less work and less memory. The scroll bar that showed inside a cell with long text — a thin grey line under the text, or a bar with arrows while editing — is gone; the text still scrolls to the caret.
-  - Row and column menus are made when they open, not for every row on screen.
-  - New: `tablenote.log` has one start-timeline line per start: when the program code started, the interface was ready, the loading screen was drawn, the table was built, and the editor was shown, opened and drawn (milliseconds after Windows started the process).
-  - The download is bigger: the zip is about 29 MB (was 18 MB) and `TableNote.exe` about 69 MB (was 23 MB). The precompiled code is what makes the start fast.
-- **2.6.0** (21 November 2026)
-  - New: **wallpaper mode** replaces *Pin to desktop*. **Wallpaper** on the toolbar (or **File → Set as wallpaper**) draws the table over your own wallpaper, full screen, on the monitor the window is on: a card with the alert boxes and the table where the window was, at the window's size at most and at its zoom (rows that don't fit are counted as "+ N more rows"). The editor goes to the tray. The picture is redrawn when the table changes (for example a task marked done from a reminder), when a task turns overdue or due today, and on a new day.
-  - Clicking the tray icon, **Edit table** in the tray menu, Ctrl+Shift+E or starting TableNote again brings the editor back and puts your own wallpaper back. **Quit** puts it back too; wallpaper mode stays on and the next start draws the table again. At sign-out with **Launch at sign-in** on, the table stays and is redrawn at sign-in.
-  - Your wallpaper is kept before anything changes (`%LOCALAPPDATA%\TableNote\wallpaper\wallpaper.json` and a copy of the picture), so it comes back after a crash too, also when Windows only had it in its own cache. A slideshow is started again; Windows spotlight can't be turned back on by a program, so TableNote asks first. A wallpaper you pick meanwhile is kept. A wallpaper fixed by Group Policy is left alone. Span (one picture across monitors) is supported.
-  - Changed: one toolbar row: + Row, − Row, + Column, Colors, Hide done rows, Sort by due, A− / 100% / A+, Export and Wallpaper. Copy, image export, print, delete column, language, help, change log and the system settings (always on top, lock position, launch at sign-in, mute reminders) are in the menu bar. **Table → Add alert box** is new.
-  - Changed: the alert panel shows only when there are alert boxes, the menu bar and toolbar are smaller, and zoom (A− / A+) scales the alert boxes and the table only. The status bar no longer shows the mode, the layer or the shortcut. The long "attached to the desktop" notice is gone.
-  - New: **days counter column** (**Table → Add days counter column**, or the type *Days counter* in **Column settings…**). The cell keeps the day the work came in and shows the days since then ("150 days"); rows that are not done start today, a new row starts on the day it is added, the next round of a repeating task starts on the day it is created, and a row set to Done stops counting ("42 days ✓"). The new column goes just before the status column, because the reminder date editor runs on to the right.
-  - Clicking a days cell (or Space) opens its pop-up: how long the work has been open, the start date (pick another or **Today**, one Ctrl+Z step), the status and since when, the last update, and the row history newest first: status changes, edits of the row and **progress notes** you type there, each with date, time and the day since the start ("12/11/2026 14:30 · 141 days after the start"). History is kept from the day the table got a days column, in the optional `note.json` field `rowHistory` (by row id; at most 100 entries per row and 10,000 in all). Changes to the same cell within 10 minutes are one entry, a new row's first 10 minutes of typing are not listed (its status changes are), and Ctrl+Z of an edit is recorded as another change. A note can be changed with **Edit** next to it or a double-click (Enter / Save keeps the new text, Esc / Cancel puts it back); it keeps its date and time and shows "Edited …" (`edited` in the entry). Notes are not part of Ctrl+Z; deleting one takes two clicks.
-  - Exports and Copy keep the start date (`yyyy-MM-dd`); image export, print and the wallpaper show the days and move on after midnight.
-  - New: **activity bar** at the bottom of the window: what TableNote is doing now, with a progress bar while it exports, saves a picture, prepares pages to print or draws the wallpaper; "Saving in a moment…" while an autosave is due; otherwise the last thing it did and when, and "Last saved HH:mm:ss". A coloured dot: green ready / done, yellow working, orange worth knowing, red failed. **History** lists the last 60 events newest first (opened the table and how long the start took, saves — a run of autosaves is one line with a count —, reminders that came up, undo / redo, exports, pictures, print, wallpaper, errors), with durations, a note that the details are in `tablenote.log`, and **Open folder**. When the UI watchdog sees the program not responding for more than 2 s, History and the bar say for how long and what it was doing ("did not respond for 3.2 s while saving note.json"). ✕ hides the bar, **View → Activity bar** shows it again; kept in `settings.json` (`showActivity`, written only when hidden). `Core/ActivityLog.cs` is thread-safe (the watchdog reports from its own thread).
-  - New: **whole rows and columns**. A click on a row number selects the whole row, a click on a column header the whole column; dragging or Shift+click selects several (row numbers and headers are filled gold). Right-click a row number, a header or a cell: insert as many rows above / below or columns left / right as are selected, delete them (asked once when they have text; F6 / F8 / − Row work on every selected row or column), or **Insert copied** — rows copied in TableNote come back with their row color, highlight, repeat, advance reminders and height; copied columns with their name, type, choices and width (a copied status or reminder column becomes plain text, so the table keeps one of each); text from Excel goes in as new rows (or columns from a header). Each is one undo step. The ⋮⋮ grip beside a row number moves the row, or every selected row together (one undo step); a click or drag on the number itself selects, like Excel. A header is renamed with a double-click or F2 (Enter keeps, Esc puts the old name back); a click selects the column.
-  - New: **Table → Undo / Redo** in the menu, with the name of the step ("Undo: Delete rows"). Ctrl+Z / Ctrl+Y keep working; up to 100 steps.
-  - New: **File → Close window** (Alt+F4, the window's X: TableNote stays in the tray and keeps reminding) and **File → Exit TableNote** (quits, like Quit in the tray menu). The one-time tray notice mentions both.
-  - New: **Help in topics**: the in-app help is split into 17 topics (getting started, cells, rows and columns, copy and find, undo, reminders, the reminder window, colors, days counter, alert boxes, closing and exiting, the activity bar, wallpaper mode, size and language, export, files) that open and close with a click, with Open all / Close all. Shortcuts are shown as key / description pairs.
-  - New: **Excel-style cells**. A click selects a cell (filled gold) instead of putting a caret in it; dragging (or Shift+click, Shift+arrows) selects a block; typing replaces the cell; double-click or F2 edits the text that is there and Esc puts it back; arrows, Tab and Enter move. Delete clears the block, Ctrl+C copies it tab-separated (status as its label, so it pastes into Excel as it looks), Ctrl+X cuts, Ctrl+V pastes a block from Excel at the selected cell or fills every selected cell with one value (each one undo step). Ctrl+A or the top-left corner selects everything; a click on an empty spot clears the selection. Right-click a cell for Copy / Cut / Paste / Clear / Edit. Status, date and days cells keep their own controls and are selected and copied like the others; arrows no longer change a status by accident. Operations skip hidden done rows and collapsed columns. There is no fill handle.
-  - New: **formula bar** above the table (no calculation): the selected cell's address (B3, or B3:D7 for a block) and its whole text. Edit it there: Enter keeps it (one undo step), Esc puts it back, Alt+Enter adds a line. Status and reminder-date cells are shown there but edited with their own controls.
-  - New: **find** (Ctrl+F, or **Table → Find…**): a bar above the table marks every cell that contains the text (case ignored; a status by its label, a date also as dd/MM/yyyy, a days cell also as "150 days"), selects the current one and scrolls to it; Enter / Shift+Enter or F3 / Shift+F3 go to the next / previous one, Esc closes it.
-  - New: **reminder sound** (**View → System → Reminder sound…**): mute, the Windows warning sound (as before) or one of Windows' sounds (calendar, alarm 1–10, ring 1–6, chimes…) or your own .wav, a volume slider (0–100 %, 50 % by default; above 50 % it asks "are you sure?" and No puts it back to 50 %), and a test button. The sound is scaled in memory (8/16/24/32-bit PCM and float .wav), the Windows volume mixer is not touched. Kept in settings.json (`reminderSound`, `reminderVolume`).
-  - New: the Table Note logo is the program's **icon** (exe, windows, tray).
-  - New: a **loading screen** with the Table Note logo shows in the middle of the screen while TableNote opens (not for the hidden start at sign-in). The editor is built behind it and takes over once it is drawn.
-  - New: starting TableNote while a copy from **another file** is running (for example the old version still in the tray) asks whether to close that copy and start this one. Before, the running copy just came to the front, so the new version seemed to start but the old one was what appeared. Starting the same file again still brings its editor forward.
-  - New: `tablenote.log` gets a line at every start (version, how it was started, the saved mode) and says when the editor was drawn; an editor that stays on screen without being drawn for 5 seconds is logged, so a see-through, unresponsive window can be traced.
-  - Fixed: fonts. The bundled Noto Sans Thai has Thai letters only, so in a Thai line every digit, Latin letter and `/ : . % ( )` came from another font (Segoe UI on Windows) and "วันที่ 17/11/2569" mixed two designs. The bundled font now has the Latin of Noto Sans and the symbols the program shows (← → ✓ ✕ ▸ ▾ ⚠ ≈ ⋮) merged in (`tools/fonts/merge_noto.py`), and it is the default for every control, menus and tool tips included. Only colour emoji (📅 🔁 ⏰) come from Windows. The Inter font package is removed.
-  - Fixed: after a sign-in start (TableNote in the tray), opening the editor from the tray hid it again at once. Avalonia runs the window's start-up code on every show; it now runs once.
-  - `note.json` stays format version 6: `rowHistory` is optional (missing = no history; it is only written once the table has had a days column, and deleting that column keeps the notes for when one is added again). 2.5.x keeps `rowHistory` when it saves but shows a days column as text (its start dates); wallpaper mode is saved as the old background mode (`"viewMode": "background"`), so a 2.5.x file that was pinned to the desktop starts in wallpaper mode.
-- **2.5.1** (19 November 2026)
-  - Fixed: a due date with a month name or a two-digit year (`5 Jan 2026`, `January 5, 2026`, `5 ม.ค. 2026`, `5-Jan-26`, `5/1/26`), for example pasted from Excel, was read as 1483 or 1983: the task showed as overdue at once, a "missed" reminder popped up, and a monthly repeat created its next task in 1683. It happened on English Windows too. Buddhist Era input converts as before.
-  - Fixed: with **Hide done** on, pasting several lines wrote into the hidden done rows, so a pasted line disappeared and that task's text was overwritten. Pasted lines now go into the visible rows only.
-  - Fixed: undoing a row delete (Ctrl+Z) brought the row back without its detail tables and detail buttons, which were then lost for good.
-  - Fixed: undoing a column delete brought the column back without its header and cell colours. Undoing a delete of the reminder date column made every acknowledged overdue task pop up again and lost snoozes and reminder-card colours.
-  - Fixed: if another program was using `note.json` at start-up (antivirus, a backup tool), TableNote ran the whole session on an empty stand-in table, so nothing reminded (started at sign-in, it sat in the tray all day), and the stand-in's default "launch at sign-in: off" deleted the sign-in entry, so TableNote didn't start at the next sign-in either. Now the sign-in setting is left alone, and TableNote keeps trying and opens `note.json` as soon as it can be read. If something was typed into the stand-in table, it is kept in `note.unsaved.json` and TableNote asks for a restart instead. The next start renames that file to `note.unsaved-<time>.json`, so a later session can't overwrite it, and says so. A new alert box or colour in such a session is now saved too.
-  - Fixed: when the tray icon couldn't be created, closing the window left TableNote running invisibly (starting it again did nothing until it was ended in Task Manager). Closing the window now exits, as the README says.
-  - Fixed: the Help window showed version 2.4.2, and the in-app change log had no 2.5.0 entry.
-  - Changed: the silent Windows toast is removed; the reminder window and its sound are unchanged. The Windows exe is trimmed: about 24 MB instead of 56 MB, and it uses less memory. `note.json` is written exactly as before.
-- **2.5.0**
-  - Format version is 6. A 2.4.2 file (version 5, no new fields) still opens; the first save writes version 6 and keeps the table.
-  - Collapsible column groups, a detail table on chosen cells, user alert boxes, an RGB colour picker (`partColors`, alert boxes as `alert:{id}`), typed column width (72–800) and row height (`rowHeights`), and image export / print of the visible table.
-  - CSV, XLSX, and Excel copy include collapsed columns. Image export and print skip them (`ColumnGroupOps.IsHidden`) and use the saved row height.
-  - Image and print take cell background and text (`cell:{rowId}:{columnId}`), header background and text (`header:{columnId}`, falling back to `section:header`), and the row-number background (`rownum:{rowId}`). They do not draw `alert:` colours, row-number text colour, or `section:table`.
-  - Toolbar buttons are grouped into 5 labelled groups. A top menu bar (File / Table / Column / Row / View / Help) reuses the right-click menu builders.
-  - The status column and the reminder-date column can be deleted and added back, at most one of each. Files saved before that still open.
-  - Print fixes: a page break does not split a row, the column header is repeated on every page, a multi-page job is sent as one PDF, print pages are 200 dpi, and temporary print files are kept and removed after one hour.
-  - New: user-managed alert boxes above the table. Add a box, edit its title and text, delete it (the delete dialog asks first; this can't be undone), drag the ⋮⋮ grip to reorder, or use Up / Down without dragging. Content and order are saved in `note.json` (optional `alertBoxes`, format version stays 5, stable `id` per box). A missing or corrupt `alertBoxes` value is skipped and the table still opens. Unknown fields on a box are kept so a later per-box colour can use the same id. Alert-box edits are not part of Ctrl+Z.
-  - New: **Colors** on the toolbar opens an RGB / hex picker for the selected cell (background and text), the row number, column headers, and the main sections (window, toolbar, status bar, notice banner, table). The reminder window and each reminder card can be colored too. Choices are saved in `note.json` under optional `partColors` (the format version stays 5; a file without the field uses the built-in colors) and restored on startup. Reset clears a part back to its built-in color.
-  - An alert box is colored by its stable id in `partColors` as `alert:{id}` only. That still works when `alertBoxes` is a known list. A file with no `alertBoxes` still opens.
+Notes for every published release. Downloads are on the [Releases](https://github.com/sevesghost/TableNote/releases) page.
 
-Known limitations
-  - Pasting headers across collapsed groups is unsupported. There is no collapse/expand-all menu. A child column cannot be dragged out of its group. Excel (.xlsx) export does not use custom column widths. Multi-column selection is shift-click only. Edge-drag resize still uses the old method. Reset width sets 140 even for Status and Due.
-  - Not tested here: an 800px column, an empty table, and cancelling the print dialog on Windows.
-  - Printing has not been tested on a real Windows printer. If the PDF print verb fails, printing falls back to one PNG per page, which may show one dialog per page.
-  - Deleting the status column makes rows that were done but overdue alert again, because nothing marks them done.
-  - Undo does not restore `notify:*` colours.
-  - Toolbar group labels are a fixed 124px wide, so a long Thai label wraps.
-  - The “+ column” flyout itself does not check view mode. The hidden button and `AddSystemColumnAsync` guard it.
-  - Deleting an alert box leaves its `alert:{id}` colour in `partColors` (harmless; it is not drawn).
-  - Text (.txt) export includes the "(details)" column.
-  - Image and print do not draw row-number text colour or `section:table`.
-  - NotifyTests `CrashLog: unobserved task exception logged` is a pre-existing flake on main, not caused by this integration.
-  - The width field in the older Column settings dialog (`ColumnSettingsDialog`) still uses a numeric stepper. It silently clamps and rounds (801 becomes 800). The new 2.6 column-width dialog rejects a number outside 72–800. These two will be unified next round.
-- **2.4.2** (12 November 2026)
-  - New: English is the primary language. All UI text lives in `lang/en.json` and `lang/th.json`; add a language by adding a JSON file (see CONTRIBUTING.md). Export labels, dates (`yyyy-MM-dd`, `yyyy-MM-dd HH:mm`), and the log are language-independent or English.
-  - New: taskbar icon while editing, tray icon only when attached to the desktop background; the mode is kept after restart.
-  - Fixed: TableNote could close without warning when several reminders came due at once; reminder popup, toast and sound are now guarded, and any unexpected error is written to `tablenote.log` instead of closing the app.
-  - Repo: MIT LICENSE, font OFL, CHANGELOG, CONTRIBUTING; build output no longer tracked.
-- **2.4.1** (12 November 2026)
-  - Fixed: reading a `note.json` saved as Thai ANSI (Windows-874), locked `note.json` handling, upgrade backups, column-id mismatch, long numbers in xlsx, pasted quotes, English UI wording, undo/redo save, help text.
-- **2.4.0** (11 November 2026)
-  - New: move columns by dragging the ⋮⋮ header grip, from the header menu, or with Alt+Shift+←/→; delete a column from the header menu (always confirms, undo with Ctrl+Z). Move rows by dragging the row number, from the row-number menu, or with Alt+Shift+↑/↓ (skips hidden rows when Hide done is on; undo with Ctrl+Z). Column settings (name, width, type: text / number / choice / check) from the header menu. Row colour (8 colours plus none) and highlight from the row-number menu; styles follow the row on move or sort and are saved immediately.
-  - Compatibility: `note.json` version 5 adds `columnIds`, `columnSettings`, and `rowStyles`. Older files (v2–v4) open as usual and are backed up as `note.vN.bak` on the first save. Newer-version files are not downgraded; unknown fields are kept. A 2.3.x build opens a v5 file without rejecting it or dropping the new fields, but does not use those features.
+## v2.8.0 (8 December 2026)
 
-- **2.3.0** (9 November 2026, includes 2.2.2)
-  - Fixed: the main window and reminder popup could go "Not Responding" on Windows 10 (desktop-attach Win32 calls to Explorer ran on the UI thread; now off-thread with SMTO_ABORTIFHUNG 1000 ms, a UI watchdog logs stalls > 2 s to `tablenote.log`); every reminder opened another popup (now one popup that gathers all reminders); the table built every cell of every row (now virtualized, 1000 rows usable); Ctrl+Home / Ctrl+End.
-  - New: English/Thai (English default, choice saved in `settings.json`), zoom 80–200% (A− / 100% / A+, Ctrl +/−/0, Ctrl+wheel), Export to .xlsx / .csv / .txt, 1000 rows (bigger files are copied to `note.overlimit-<time>.bak` first), note.json cap 8 MB (not saved over when exceeded), log capped at 512 KB (2 files), 5 rolling `note.json*.bak`.
-  - Storage: status saved as `todo`/`doing`/`done`, repeat as `none`/`daily`/`weekly`/`monthly:N`. Dates are CE; Buddhist-era years typed (≥ 2400) are converted.
+ภาษาไทย
 
-- **2.2.2** (9 November 2026)
-  - Fixed:
-    - a popup left open for more than 2 minutes wrongly said "พลาดการเตือนเมื่อ …" (missed at …); lateness is now decided once, when the reminder appears;
-    - a wrongly typed field outside `reminders` (for example `"version": "3"`, `"columnWidths": ["120"]`, `"hideDone": "true"`, a bad `window` or `rowIds`) made TableNote discard the whole table; each field now falls back to its default, and a notice points to `tablenote.log`;
-    - a file from a newer TableNote (version 5 or higher) was saved over as version 4, losing unknown fields; it is now backed up as `note.v5.bak` first, keeps its version, and unknown fields are preserved;
-    - `5/1/2026 9:00` could be misread on a Thai/Buddhist-calendar PC; it now always means 5 January 2026;
-    - desktop (background) mode on Windows 10 is more robust: standard WorkerW/Progman attach, retries at startup, re-attach after Explorer restarts, a Win+D-proof fallback, and the failing step is logged.
-  - Changed: when an open advance popup reaches the due time, the silent toast is shown too.
-- **2.2.1** (9 November 2026)
-  - Fixed:
-    - saving the ⏰ dialog, even unchanged, made an acknowledged overdue task pop up again;
-    - a wrongly typed value in `reminders` made TableNote treat the whole file as corrupt (move it to `.bak`); bad values are now dropped per task and logged;
-    - a late advance reminder showed the configured offset instead of the real time left, and an advance popup left open past the due time didn't update;
-    - the upgrade backup was skipped when `note.v2.bak` already existed; backups are now named by the old file's version and never overwritten.
-  - Changed: the Windows toast is silent so the reminder sound plays only once.
-- **2.2.0** (9 November 2026)
-  - Added:
-    - advance reminders (⏰) with presets or a custom time, up to 5 per task;
-    - a per-task Acknowledge button in the popup;
-    - closing the window now hides to the tray, and launch at sign-in starts hidden;
-    - Windows toast through the Windows target framework;
-    - undo for typing, header edits, paste, and F5/F7/F8, keyed by row id.
-  - Fixed:
-    - `ยังไม่เสร็จ` was counted as done;
-    - Ctrl+Z didn't work while typing;
-    - the monthly anchor on the 31st was lost;
-    - date-only recurrences gained a 00:00 time;
-    - the due column could be deleted.
-- **2.1.0** (9 November 2026): calendar and time picker; daily, weekly, and monthly recurring tasks; combined reminder popup; Close counts as acknowledged and X snoozes; Buddhist Era years; columns tracked by role so headers can be renamed; strikethrough for done tasks; undo and redo for some actions; mute option.
-- **2.0.0**: full rewrite of 1.0.0 with the reminder system, status dropdown, and row colors.
-- **1.0.0**: first release.
+TableNote 2.8.0 เพิ่มการซูมแบบ Excel บนแถบสถานะ มุมขวาล่าง ย่อและขยายตารางทั้งก้อนโดยสัดส่วนไม่เปลี่ยน
+
+ใหม่: แถบซูมแบบ Excel ที่แถบสถานะมุมขวาล่าง มีปุ่ม − แถบเลื่อนยาวประมาณ 200 พิกเซล ปุ่ม + และตัวเลขเปอร์เซ็นต์ที่คลิกแล้วพิมพ์ได้ เช่น 85 หรือเลขไทย ๘๕ แล้วกด Enter ช่วงซูมคือ 10–400% (เดิม 80–200%) และ 100% อยู่ตรงกลางแถบเลื่อน
+ใหม่: ลากแถบเลื่อนแล้วขยับทีละ 10% และเมื่อลากผ่านใกล้ 100% จะติดที่ 100% ปุ่ม − และ + (รวมปุ่ม A− / A+ บนแถบเครื่องมือ เมนู มุมมอง และเมนูที่ถาด) ไปที่จำนวนเต็มสิบถัดไป จาก 85% กด + เป็น 90% และกด − เป็น 80% Ctrl+ล้อเมาส์ และ Ctrl++ / Ctrl+− บวกหรือลบ 10 Ctrl+0 กลับเป็น 100%
+ใหม่: พิมพ์ตัวเลขยาวมาก เช่น 99999999999 จะถูกจำกัดที่ 400% และพิมพ์ 5 จะเป็น 10% ไม่มีการดับเบิลคลิกเพื่อกลับ 100% แล้ว ใช้ Ctrl+0
+ตารางทั้งตารางขยายพร้อมกัน ทั้งตัวอักษร ความสูงแถว ความกว้างคอลัมน์ ช่องว่าง และเส้นขอบ สัดส่วนจึงไม่เปลี่ยน และตัวอักษรยังคม เมนู แถบเครื่องมือ แถบสูตร และแถบสถานะขนาดเท่าเดิม ภาพในช่องและภาพบนเลเยอร์โน้ตใช้การย่อขยายคุณภาพสูง ที่ 400% พื้นสีทึบยังเป็นสีเดิม มีแค่ขอบที่ถูกเกลี่ย
+การจำค่า: ระดับซูมยังเก็บใน settings.json ที่ฟิลด์ uiScale การลากแถบเลื่อนบันทึกครั้งเดียวเมื่อปล่อยเมาส์ การซูมแบบอื่นบันทึกอีกครู่หนึ่ง รูปแบบ note.json ไม่เปลี่ยน รุ่นนี้มีทุกอย่างของ 2.7.0 ด้วย
+
+English
+
+TableNote 2.8.0 adds an Excel-style zoom on the status bar, bottom right. The table grows and shrinks as a whole, and its shape stays.
+
+New: the zoom control on the status bar, bottom right: −, a slider about 200 px wide, +, and a percent you can click and type, for example 85 or Thai digits ๘๕, then Enter. The range is 10–400% (was 80–200%), and 100% is the middle of the slider.
+New: dragging snaps by 10%, and the thumb sticks to 100% when it passes close to the middle. − and + (and A− / A+ on the toolbar, View, and the tray menu) go to the next multiple of 10: from 85%, + is 90% and − is 80%. Ctrl+mouse wheel and Ctrl++ / Ctrl+− add or subtract 10. Ctrl+0 returns to 100%.
+New: a very long number such as 99999999999 is limited to 400%, and 5 becomes 10%. Double-click no longer returns to 100%; use Ctrl+0.
+The whole table scales together: text, row heights, column widths, padding and borders, so the proportions stay and the text stays sharp. The menu, toolbar, formula bar and status bar keep their size. Pictures in cells and on note layers use high-quality scaling: at 400% a solid colour stays that colour, and only the edge is smoothed.
+Saved zoom: the level is still uiScale in settings.json. A slider drag is written once, when you let go; other zoom changes are written a moment later. The note.json format is unchanged. This version also has everything of 2.7.0.
+
+## v2.7.0 (24 November 2026)
+
+ภาษาไทย
+
+TableNote 2.7.0 เพิ่มปฏิทิน ตารางของวันแบบป๊อปอัพที่เชื่อมกับตารางหลัก และปฏิทินบนวอลเปเปอร์มุมขวาล่าง
+
+ใหม่: ปฏิทิน กดปุ่ม ปฏิทิน บนแถบเครื่องมือ (หรือ F9, ตาราง → ปฏิทิน…, ปฏิทิน ในเมนูที่ถาด) แสดงทีละเดือน ทุกแถวที่มีกำหนดส่งอยู่ในวันของมัน พร้อมเวลาและหัวข้อ สีเหมือนในตาราง (เลยกำหนด วันนี้ เสร็จแล้ว หรือสีแถวที่ตั้งไว้) ชี้ที่วันหรือที่งานเพื่อดูรายละเอียด รอบถัดไปของงานที่ทำซ้ำแสดงไว้ล่วงหน้าด้วย 🔁 ด้านล่างมี ซ่อนงานเสร็จ และ สัปดาห์เริ่มวัน (อาทิตย์ / จันทร์)
+ใหม่: ตารางของวันแบบป๊อปอัพ คลิกวันในปฏิทินจะเปิดตารางของวันนั้น มีคอลัมน์เหมือนตารางหลักและช่อง เวลา (เว้นว่าง = ทั้งวัน) + แถว การพิมพ์ สถานะ ⏰ 🔁 ย้ายไปวันที่ เอาวันที่ออก และ − แถว แก้ในตารางหลักทันที ย้อนได้ทีละขั้นด้วย Ctrl+Z และแก้ในตารางหลักก็แสดงในป๊อปอัพที่เปิดอยู่ ปุ่ม ↗ ไปที่แถวนั้นในตาราง ส่วนคลิกขวาเลขแถว → ดูในปฏิทิน ไปทางกลับ
+ใหม่: ใส่ข้อมูลเก่าลงปฏิทิน แถวที่มีกำหนดส่งอยู่แล้วขึ้นในปฏิทินเองโดยไม่ต้องย้ายข้อมูล แถวที่ยังไม่มีกำหนดส่งใส่ได้จาก ใส่แถวเดิม… (มุมขวาบนของปฏิทิน), + แถวเดิม… (ในตารางของวัน) หรือคลิกขวาเลขแถว → ใส่ในปฏิทิน… ถ้าในแถวเขียนวันที่ไว้ (เช่น 15/12/2569, 5 ม.ค. 2570 9.30 น., Jan 5, 2026) จะเสนอวันนั้นให้ ถ้าตารางยังไม่มีคอลัมน์กำหนดส่ง ปฏิทินจะมีปุ่ม เพิ่มคอลัมน์กำหนดส่ง
+ใหม่: ปฏิทินบนวอลเปเปอร์ มุมขวาล่าง เลือก มุมขวาล่าง คู่กับตาราง หรือ มุมขวาล่าง เฉพาะปฏิทิน (บนวอลเปเปอร์ ในหน้าต่างปฏิทิน หรือ มุมมอง → ปฏิทินบนวอลเปเปอร์) แล้วกดปุ่ม วอลเปเปอร์ การ์ดที่มุมขวาล่างแสดงวันนี้ตัวใหญ่ เดือนนี้พร้อมจุดใต้วันที่มีงาน และงานที่เลยกำหนดหรือกำลังจะถึง วาดใหม่ตามตาราง และ ถาด → ปฏิทิน เปิดปฏิทินได้โดยไม่ต้องออกจากวอลเปเปอร์ ค่าเริ่มต้นคือไม่แสดง
+การแจ้งเตือน: แถวในปฏิทินเตือนเหมือนทุกแถว ถ้ากำหนดส่งที่ตั้งจากปฏิทินเป็นเวลาที่ผ่านไปแล้ว (เช่นใส่แถวเก่าลงวันที่ผ่านมา) จะไม่เด้งเตือน แถวแสดงเป็นเลยกำหนดจนกว่าจะเสร็จ
+ภาษาไทย: ชื่อเดือนและชื่อวันเป็นภาษาไทย มีปี พ.ศ. กำกับข้างปี ค.ศ. ("พฤศจิกายน 2026 (พ.ศ. 2569)") วันที่ยังเก็บและพิมพ์เป็น ค.ศ. เหมือนเดิม
+
+ปฏิทินไม่มีข้อมูลของตัวเอง งานในปฏิทินคือแถวของตาราง รูปแบบ note.json ยังเป็นรุ่น 6 เหมือน 2.6.x ใช้สลับกันได้ (รุ่นเก่าไม่มีปฏิทิน) ค่าของปฏิทินเก็บใน settings.json รุ่นนี้มีทุกอย่างของ 2.6.1.1 ด้วย (วาดเขียนบนตารางแบบเลเยอร์ และภาพในช่อง)
+
+English
+
+TableNote 2.7.0 adds a calendar, a day's pop-up table linked with the main table, and the calendar on the wallpaper, bottom right.
+
+New: Calendar. Calendar on the toolbar (or F9, Table → Calendar…, Calendar in the tray menu) shows a month with every row that has a due date on its day: its time and title, coloured like the table (overdue, today, done, or the row's own colour). Point at a day or an item for the details; the coming rounds of repeating tasks are shown ahead with 🔁. Hide done and Week starts on (Sunday / Monday) are at the bottom.
+New: a day's pop-up table. Click a day: the table's rows due that day, with the table's columns and a Time (empty = all day). + Row, typing, status, ⏰, 🔁, Move to, Remove the date and − Row change the main table at once (one Ctrl+Z step each), and a change made in the main table shows in the open pop-up. ↗ goes to the row in the table; a row's right-click menu → Show in calendar goes the other way.
+New: rows written before go on the calendar. Rows with a due date are on it by themselves, with nothing to move. For the others: Put existing rows… (top right of the calendar), + Existing rows… (a day's pop-up) or a row's right-click menu → Put on the calendar…; a date written in the row (15/12/2569, 5 ม.ค. 2570 9.30 น., Jan 5, 2026) is offered as its day. A table without a due date column gets an Add the due date column button.
+New: the calendar on the wallpaper, bottom right. Choose Bottom right, with the table or Bottom right, calendar only (On the wallpaper in the calendar, or View → Calendar on the wallpaper), then press Wallpaper. The card at the bottom right shows today in large, the month with a dot under days with rows due, and what is overdue or comes next. It is redrawn with the table, and Tray → Calendar opens the calendar without leaving the wallpaper. Off unless chosen.
+Reminders: the calendar's rows remind like every row. A due moment that has already passed when it is set from the calendar (an old row put on a past day) pops no reminder; the row shows as overdue until it is done.
+Thai: month and day names in Thai, with the Buddhist year beside the CE year ("พฤศจิกายน 2026 (พ.ศ. 2569)"); dates are still stored and typed as CE.
+
+The calendar keeps nothing of its own: everything on it is a row of the table. The note.json format is still version 6, as in 2.6.x; you can switch between them (older versions have no calendar). The calendar's settings are in settings.json. This version also has everything of 2.6.1.1 (drawing on the table in layers, pictures in cells).
+
+## v2.6.1.1 (23 November 2026)
+
+ภาษาไทย
+
+TableNote 2.6.1.1 เพิ่มการวาดเขียนบนตารางแบบเลเยอร์ และใส่ภาพในช่อง
+
+ใหม่: วาดเขียนบนตารางโดยตรง กดปุ่ม วาดเขียน บนแถบเครื่องมือ (หรือ ตาราง → วาดเขียนบนตาราง) แล้วเขียนทับตารางได้เลย มีปากกา ยางลบ ไม้บรรทัด (กด Shift ล็อกมุมทีละ 15°) สีปากกา ขนาด ลบทั้งหมด และย้อนกลับ / ทำซ้ำ (Ctrl+Z / Ctrl+Y ระหว่างวาด แยกจากการย้อนกลับของตาราง) กด เสร็จ หรือ Esc เพื่อกลับไปใช้ตารางตามปกติ ภาพวาดยังแสดงอยู่และเลื่อนไปพร้อมตาราง ใหม่: เลเยอร์ สูงสุด 10 เลเยอร์ ติ๊กเพื่อเปิด/ปิดแต่ละเลเยอร์ คลิกชื่อเพื่อเลือกวาด เพิ่ม เปลี่ยนชื่อ ลบเลเยอร์ได้ และเปิด/ปิดได้ทุกเวลาที่ มุมมอง → เลเยอร์โน้ต ใหม่: ความคมชัด 0–100% ของแต่ละเลเยอร์ 100% = ชัดเต็มที่ 50% = จางลงครึ่งหนึ่ง ใช้กับทั้งเส้นและรูปภาพในเลเยอร์ ใหม่: รูปภาพบนเลเยอร์ ปุ่ม + รูปภาพ วางภาพ PNG, JPEG, BMP, GIF หรือ WebP แล้วใช้ ย้าย ลากเพื่อย้าย ลากมุมเพื่อย่อ/ขยาย ใหม่: ภาพในช่อง คลิกขวาที่ช่อง → ใส่ภาพในช่อง… แล้วกดปุ่ม ภาพ ▾ / ▸ ในช่องเพื่อเปิด/ปิดภาพ คลิกภาพเพื่อดูเต็ม
+
+ภาพวาดอยู่ตรงตำแหน่งที่วาดบนตาราง (เหมือนรูปทรงใน Excel) การเรียง ซ่อน หรือย้ายแถวจะไม่ย้ายภาพวาดตาม ส่วนภาพในช่องอยู่กับช่องเดิมเสมอ เลเยอร์และภาพในช่องยังไม่อยู่ในภาพที่ส่งออก การพิมพ์ และวอลเปเปอร์
+
+เลเยอร์และภาพเก็บแยกใน layers.json และโฟลเดอร์ images ข้าง note.json รูปแบบ note.json ยังเป็นรุ่น 6 เหมือน 2.6.0 และ 2.6.1 ใช้สลับกันได้ (รุ่นเก่าจะไม่แสดงเลเยอร์และภาพ แต่ไม่ลบทิ้ง)
+
+English
+
+TableNote 2.6.1.1 adds drawing on the table in layers, and pictures in cells.
+
+New: draw straight on the table. Draw on the toolbar (or Table → Draw on the table) turns drawing on: pen, eraser, ruler (Shift keeps 15° steps), pen colour, size, Clear all, and undo / redo (Ctrl+Z / Ctrl+Y while drawing, separate from the table's undo). Done or Esc goes back to the table; the drawing stays and scrolls with it. New: layers, up to 10. Tick to show or hide each one, click a name to draw on it; add, rename and delete layers. View → Note layers shows or hides them at any time. New: sharpness 0–100 % per layer: 100 % clear, 50 % half faded, for the layer's drawing and pictures. New: pictures on a layer. + Picture places a PNG, JPEG, BMP, GIF or WebP picture; with Move, drag it and drag its corner to resize. New: pictures in cells. Right-click a cell → Insert picture in cell…; the Picture ▾ / ▸ button in the cell shows or hides it. Click the picture to see it whole.
+
+The drawing stays where it was drawn on the table (like a shape in Excel): sorting, hiding or moving rows does not move it. Pictures in cells always stay with their cell. Layers and cell pictures are not part of image export, print or the wallpaper yet.
+
+Layers and pictures are kept separately in layers.json and an images folder next to note.json. The note.json format is still version 6, as in 2.6.0 and 2.6.1; you can switch between them (older versions do not show the layers and pictures, but leave them alone).
+
+## v2.6.1 (22 November 2026)
+
+ภาษาไทย
+
+TableNote 2.6.1 เปิดเร็วขึ้นราว 3–4 เท่า และใช้หน่วยความจำกับ CPU น้อยลง
+
+เร็วขึ้น: โค้ดของโปรแกรมแปลงเป็นภาษาเครื่องไว้ล่วงหน้าในไฟล์ exe แล้ว ไม่ต้องแปลงใหม่ทุกครั้งที่เปิด และไม่คอมไพล์ซ้ำเบื้องหลังหลังเปิด
+เร็วขึ้น: หน้าโหลดรอไม่เกิน 0.3 วินาที (เดิม 1.2 วินาที) เมื่อตารางพร้อมก่อน
+เบาลง: ช่องในตารางมีชิ้นส่วนน้อยลงมาก และเมนูคลิกขวาของแถว / คอลัมน์สร้างตอนเปิดเมนูเท่านั้น
+แก้: แถบเลื่อนที่เคยขึ้นในช่องที่ข้อความยาว (เส้นเทาบาง ๆ ใต้ข้อความ หรือแถบมีลูกศรตอนแก้ไข) หายไปแล้ว
+ใหม่: tablenote.log บันทึกเวลาของแต่ละขั้นตอนตอนเปิดโปรแกรม (บรรทัด start timeline) ถ้าเครื่องไหนเปิดช้า ส่งบรรทัดนี้มาจะรู้ว่าช้าที่ขั้นตอนไหน
+
+ผลวัดบนเครื่องทดสอบ (2 คอร์ ตาราง 40 แถว): เปิดจนใช้งานได้ 3.7 → 1.0 วินาที หน่วยความจำ 148 → 91 MB CPU ในครึ่งนาทีแรก 6.0 → 1.4 วินาที
+
+ไฟล์ดาวน์โหลดใหญ่ขึ้น (zip ราว 29 MB, exe ราว 69 MB เดิม 18 และ 23 MB) เพราะเก็บโค้ดที่แปลงไว้ล่วงหน้า ซึ่งเป็นสิ่งที่ทำให้เปิดเร็ว ครั้งแรกที่เปิดรุ่นใหม่อาจช้ากว่าปกติเล็กน้อย เพราะ Windows และโปรแกรมสแกนไวรัสอ่านไฟล์ใหม่ก่อน
+
+รูปแบบไฟล์บันทึกยังเป็นรุ่น 6 เหมือน 2.6.0 ใช้สลับกับ 2.6.0 ได้
+
+English
+
+TableNote 2.6.1 opens about 3 to 4 times sooner and uses less memory and CPU.
+
+Faster: the program's code is compiled ahead of time inside the exe, so it is not compiled again at every start, nor a second time in the background after the start.
+Faster: the loading screen waits at most 0.3 s (was 1.2 s) when the table is ready sooner.
+Lighter: table cells have far fewer parts, and the row / column right-click menus are made only when they open.
+Fixed: the scroll bar that showed inside a cell with long text (a thin grey line under the text, or a bar with arrows while editing) is gone.
+New: tablenote.log records how long each step of a start took (the "start timeline" line). If a PC starts slowly, that line shows which step took the time.
+
+Measured on a test machine (2 cores, 40-row table): ready to use 3.7 → 1.0 s, memory 148 → 91 MB, CPU time in the first half minute 6.0 → 1.4 s.
+
+The download is bigger (zip about 29 MB, exe about 69 MB; was 18 and 23 MB): the precompiled code is what makes the start fast. The first start of the new version can be a little slower, while Windows and the antivirus read the new file.
+
+The note.json format is still version 6, as in 2.6.0; you can switch between 2.6.0 and 2.6.1.
+
+## v2.6.0 (22 November 2026)
+
+ภาษาไทย
+
+TableNote 2.6.0 เพิ่มโหมดวอลเปเปอร์ ช่องแบบ Excel คอลัมน์นับวัน แถบการทำงาน และอื่น ๆ อีกหลายอย่าง
+
+ใหม่: โหมดวอลเปเปอร์ (Windows) ใช้แทน วางแนบพื้นหลัง ปุ่ม วอลเปเปอร์ วาดตารางทับวอลเปเปอร์ของคุณแบบเต็มจอ คลิกไอคอนที่ถาดหรือกด Ctrl+Shift+E เพื่อกลับมาแก้ไข แล้ววอลเปเปอร์เดิมจะกลับมา
+ใหม่: ช่องแบบ Excel คลิก = เลือกช่อง (สีทอง) ลากเพื่อคลุมหลายช่อง พิมพ์ = เขียนทับ ดับเบิลคลิกหรือ F2 = แก้ข้อความเดิม Delete = ล้าง Ctrl+C / X / V คัดลอก ตัด วาง ไป-มากับ Excel
+ใหม่: แถบสูตรเหนือตาราง (แสดงชื่อช่องและข้อความทั้งหมด ไม่คำนวณ) และ Ctrl+F ค้นหาในตาราง
+ใหม่: เลือกทั้งแถว / ทั้งคอลัมน์ (คลิกเลขแถวหรือหัวคอลัมน์) คลิกขวาเพื่อแทรก ลบ หรือแทรกแถว / คอลัมน์ที่คัดลอก ลาก ⋮⋮ ข้างเลขแถวเพื่อย้ายแถว ดับเบิลคลิกหัวคอลัมน์เพื่อเปลี่ยนชื่อ
+ใหม่: คอลัมน์นับวัน (ตาราง → เพิ่มคอลัมน์นับวัน) บอกว่ารับงานมากี่วัน คลิกที่ช่องเพื่อดูประวัติของแถว และเพิ่ม / แก้ / ลบบันทึกความคืบหน้า
+ใหม่: แถบการทำงานด้านล่าง บอกว่าโปรแกรมกำลังทำอะไร มีหลอดความคืบหน้า บันทึกล่าสุดเมื่อไร และปุ่ม ประวัติ กด ✕ เพื่อซ่อน (มุมมอง → แถบการทำงาน เปิดคืน)
+ใหม่: ตั้งค่าเสียงแจ้งเตือน (มุมมอง → ตั้งค่าระบบ → เสียงแจ้งเตือน…) เลือกเสียง ตั้งความดัง (เริ่มต้น 50% เกิน 50% จะถามก่อน) ปิดเสียง และทดลองฟัง
+ใหม่: ตาราง → ย้อนกลับ / ทำซ้ำ ในเมนู (Ctrl+Z / Ctrl+Y จำได้ 100 ครั้ง)
+ใหม่: ไฟล์ → ปิดหน้าต่าง (ไปอยู่ที่ถาด) และ ไฟล์ → ออกจากโปรแกรม (ปิดจริง)
+ใหม่: วิธีใช้แบ่งเป็นหัวข้อ คลิกเพื่อขยาย คลิกอีกครั้งเพื่อยุบ
+ใหม่: หน้าโหลดพร้อมโลโก้ตอนเปิดโปรแกรม และโลโก้ Table Note เป็นไอคอนโปรแกรม
+ใหม่: ถ้ามีตารางโน้ตอีกตัวเปิดค้างอยู่ (เช่นรุ่นเก่าในถาด) จะถามก่อนว่าจะปิดตัวนั้นหรือไม่ และ tablenote.log บันทึกทุกครั้งที่เปิดโปรแกรม
+เปลี่ยน: แถบเครื่องมือเหลือแถวเดียว คำสั่งอื่นอยู่ในแถบเมนู และใช้ฟอนต์เดียวกันทั้งภาษาไทย ตัวเลข และภาษาอังกฤษ
+แก้: หลังเปิดโปรแกรมแบบซ่อนตอนเข้าสู่ระบบ คลิกไอคอนที่ถาดแล้วหน้าต่างไม่ขึ้น
+
+รูปแบบไฟล์บันทึกยังเป็นรุ่น 6 ข้อมูลใหม่ (ประวัติแถว ชนิดคอลัมน์นับวัน) เป็นฟิลด์เสริม ถ้าจะย้อนกลับไปใช้ 2.5.1 ให้ออกจากโหมดวอลเปเปอร์ก่อน
+
+English
+
+TableNote 2.6.0 adds wallpaper mode, Excel-style cells, a days counter column, an activity bar and more.
+
+New: wallpaper mode (Windows) replaces Pin to desktop. Wallpaper draws the table over your own wallpaper, full screen; the tray icon or Ctrl+Shift+E brings the editor back, and your own wallpaper with it.
+New: Excel-style cells: click selects (gold), drag selects a block, typing replaces, double-click or F2 edits, Delete clears, Ctrl+C / X / V copy, cut and paste to and from Excel.
+New: a formula bar above the table (address and whole text, no calculation) and Ctrl+F to find in the table.
+New: whole rows and columns (click a row number or a header); right-click to insert, delete or insert copied rows / columns; drag ⋮⋮ beside a row number to move rows; double-click a header to rename it.
+New: days counter column (Table → Add days counter column): how many days each task has been open; click the cell for the row's history and to add, edit or delete progress notes.
+New: activity bar at the bottom: what TableNote is doing, a progress bar, when it last saved, and History. ✕ hides it (View → Activity bar brings it back).
+New: reminder sound settings (View → System → Reminder sound…): the sound, the volume (50 % by default; above 50 % it asks first), mute and test.
+New: Table → Undo / Redo in the menu (Ctrl+Z / Ctrl+Y, 100 steps).
+New: File → Close window (to the tray) and File → Exit TableNote (quits).
+New: Help in topics that open and close with a click.
+New: a loading screen with the logo, and the Table Note logo as the program icon.
+New: if another copy of TableNote is running (e.g. an older one in the tray), it asks before closing it; tablenote.log gets a line on every start.
+Changed: one toolbar row (the rest is in the menu bar), and one font for Thai, digits and Latin.
+Fixed: after a hidden start at sign-in, the tray icon did not bring the window back.
+
+The note.json format is still version 6; the new data (row history, days columns) are optional fields. To go back to 2.5.1, leave wallpaper mode first.
+
+## v2.5.1 (19 November 2026)
+
+ภาษาไทย
+
+TableNote 2.5.1 แก้บั๊ก 7 ข้อจากการตรวจรุ่น 2.5.0 และไฟล์ exe เล็กลงจาก 56 MB เหลือราว 24 MB (ไฟล์ zip 18 MB จากเดิม 50 MB)
+
+แก้: กำหนดส่งที่มีชื่อเดือนหรือปีสองหลัก (5 Jan 2026, 05-Jan-2026, 5 ม.ค. 2026, 5-Jan-26, 5/1/26) เช่น วางมาจาก Excel ถูกอ่านเป็นปี 1483 หรือ 1983
+งานจึงขึ้นว่าเลยกำหนดทันที และหน้าต่างเตือนเด้งว่าพลาดการเตือน
+งานซ้ำรายเดือนสร้างรอบถัดไปในปี 1683
+เกิดบน Windows ภาษาอังกฤษด้วย ส่วนปี พ.ศ. ยังแปลงได้เหมือนเดิม
+แก้: ถ้าติ๊ก ซ่อนงานเสร็จ อยู่ การวางหลายบรรทัดจะลงไปในแถวงานเสร็จที่ซ่อนอยู่ บรรทัดที่วางหายไปจากจอ และข้อความเดิมของงานนั้นถูกเขียนทับ ตอนนี้วางลงเฉพาะแถวที่มองเห็น
+แก้: ลบแถวแล้วกด Ctrl+Z ตารางรายละเอียดและปุ่มรายละเอียดของแถวนั้นหายถาวร
+แก้: ลบคอลัมน์แล้วกด Ctrl+Z สีของคอลัมน์นั้นหาย และถ้าเป็นคอลัมน์กำหนดส่ง เตือนเก่าที่รับทราบไปแล้วจะเด้งกลับมาหมด
+แก้: ถ้าตอนเปิดโปรแกรม note.json ถูกโปรแกรมอื่นใช้อยู่ (แอนติไวรัส โปรแกรมแบ็กอัป) ทั้งรอบจะเป็นตารางว่างที่ไม่มีการเตือน
+ถ้าเปิดตอนเข้าสู่ระบบ โปรแกรมจะซ่อนอยู่ในถาดโดยไม่เตือนอะไรทั้งวัน
+รายการ "เปิดเมื่อเข้าสู่ระบบ" ถูกลบ ครั้งถัดไปโปรแกรมจึงไม่เปิดเองอีก
+ตอนนี้ไม่แตะค่านั้น และเปิด note.json ให้ทันทีที่อ่านได้
+ถ้าพิมพ์ลงตารางชั่วคราวไปแล้ว จะเก็บไว้ใน note.unsaved.json และการเปิดครั้งถัดไปจะเก็บไว้เป็น note.unsaved-<วันเวลา>.json ไม่ให้ถูกเขียนทับ
+แก้: ถ้าสร้างไอคอนในถาดไม่ได้ การปิดหน้าต่างจะทำให้โปรแกรมค้างอยู่เบื้องหลัง ทำให้เปิดใหม่ไม่ขึ้น ตอนนี้ปิดหน้าต่างแล้วออกจากโปรแกรม
+แก้: หน้าต่างช่วยเหลือ (Help) แสดงรุ่น 2.4.2 ผิด และบันทึกการเปลี่ยนแปลงในโปรแกรมไม่มีรุ่น 2.5.0
+เปลี่ยน: เอา toast ของ Windows ที่ไม่มีเสียงออก หน้าต่างเตือนสีเหลืองและเสียงยังเหมือนเดิม
+เปลี่ยน: ไฟล์ exe ตัดโค้ดส่วนที่ไม่ได้ใช้ออก (trimmed) เหลือราว 24 MB และใช้หน่วยความจำน้อยลง
+
+ไม่ต้องใช้ Microsoft.Toolkit.Uwp.Notifications และ System.Drawing.Common แล้ว (ออกไปพร้อม toast)
+
+รูปแบบไฟล์บันทึกยังเป็นรุ่น 6 เหมือน 2.5.0 และ note.json ถูกเขียนเหมือนเดิมทุกไบต์ จึงย้อนกลับไปใช้ 2.5.0 ได้
+
+ข้อจำกัดอื่นของ 2.5.0 ยังเหมือนเดิม (ดู CHANGELOG)
+
+English
+
+TableNote 2.5.1 fixes 7 bugs found in a review of 2.5.0, and the exe goes from 56 MB to about 24 MB (zip 18 MB, was 50 MB).
+
+Fixed: a due date with a month name or a two-digit year (5 Jan 2026, 05-Jan-2026, 5 ม.ค. 2026, 5-Jan-26, 5/1/26), for example pasted from Excel, was read as 1483 or 1983.
+The task showed as overdue at once, and a "missed" reminder popped up.
+A monthly repeat created its next task in 1683.
+It happened on English Windows too. Buddhist Era input converts as before.
+Fixed: with Hide done on, pasting several lines wrote into the hidden done rows. A pasted line vanished from view and that task's text was overwritten. Lines now go into the visible rows only.
+Fixed: Ctrl+Z after deleting a row brought it back without its detail tables and detail buttons, which were then lost for good.
+Fixed: Ctrl+Z after deleting a column brought it back without its colours. For the Due column, every acknowledged overdue task also popped up again.
+Fixed: if another program was using note.json at start-up (antivirus, a backup tool), the whole session ran on an empty table with no reminders.
+Started at sign-in, TableNote sat in the tray all day without reminding.
+The "launch at sign-in" entry was removed, so TableNote didn't start at the next sign-in either.
+Now that setting is left alone, and note.json opens as soon as it can be read.
+Anything typed into the stand-in table is kept in note.unsaved.json, which the next start keeps as note.unsaved-<time>.json, so it can't be overwritten.
+Fixed: when the tray icon couldn't be created, closing the window left TableNote running invisibly, so it couldn't be started again. Closing the window now exits.
+Fixed: the Help window said 2.4.2, and the in-app change log had no 2.5.0 entry.
+Changed: the silent Windows toast is removed. The yellow reminder window and its sound are unchanged.
+Changed: the exe is trimmed (unused code removed): about 24 MB, and it uses less memory.
+
+Microsoft.Toolkit.Uwp.Notifications and System.Drawing.Common are no longer needed; they went with the toast.
+
+The save-file format stays at version 6, as in 2.5.0, and note.json is written byte for byte as before, so going back to 2.5.0 works.
+
+The other known limitations of 2.5.0 still apply (see CHANGELOG).
+
+## v2.5.0 (17 November 2026)
+
+## ภาษาไทย
+
+TableNote 2.5.0 รวมความสามารถ 2.1 ถึง 2.6
+
+- **2.1** กลุ่มคอลัมน์ที่ยุบ/ขยายได้ การส่งออก CSV/XLSX และการคัดลอกแบบ Excel ยังรวมคอลัมน์ที่ยุบไว้ การวางจาก Excel ข้ามคอลัมน์ที่ซ่อนอยู่เหมือนเดิม
+- **2.2** ส่งออกเป็นภาพและพิมพ์ตารางตามที่เห็นบนจอ
+- **2.3** ตารางรายละเอียดของช่องที่เลือก
+- **2.4** กล่องแจ้งเตือน เพิ่ม แก้ เรียงลำดับ และลบ (ถามยืนยันก่อน) การแก้กล่องนี้ไม่อยู่ใน Ctrl+Z
+- **2.5** เลือกสี RGB เก็บใน `partColors` กล่องแจ้งเตือนใช้รหัส `alert:{id}`
+- **2.6** กำหนดความกว้างคอลัมน์ (72–800) และความสูงแถว (`rowHeights`) ได้ด้วยตัวเลข
+- ปุ่มบนแถบเครื่องมือจัดเป็น 5 กลุ่มที่มีป้ายชื่อ และมีแถบเมนูด้านบน (ไฟล์ / ตาราง / คอลัมน์ / แถว / มุมมอง / ช่วยเหลือ) ซึ่งใช้ตัวสร้างเมนูคลิกขวาชุดเดิม
+- ลบคอลัมน์สถานะและคอลัมน์วันเตือนได้ และเพิ่มกลับได้ ไม่เกินหนึ่งคอลัมน์ต่อชนิด ไฟล์เก่าเปิดได้
+- การพิมพ์: ไม่ตัดแถวตอนขึ้นหน้าใหม่ หัวคอลัมน์ซ้ำทุกหน้า หลายหน้าถูกส่งเป็น PDF เดียว หน้าพิมพ์เป็น 200 dpi ไฟล์พิมพ์ชั่วคราวถูกเก็บไว้แล้วลบหลังหนึ่งชั่วโมง
+
+**ความปลอดภัย:** ปัก `System.Drawing.Common` ที่รุ่น 4.7.3 เพื่อแก้ช่องโหว่ GHSA-rxg9-xrhp-64gj (ร้ายแรง) ที่ถูกดึงมาโดย `Microsoft.Toolkit.Uwp.Notifications` 7.1.3
+
+รูปแบบไฟล์บันทึกยังเป็นรุ่น 6 ไฟล์จาก TableNote 2.4.2 (รุ่นไฟล์ 5) ยังเปิดได้ การบันทึกครั้งแรกจะเขียนเป็นรุ่น 6 โดยข้อมูลเดิมไม่หาย
+
+### ข้อจำกัดที่ทราบ
+
+- ยังไม่ได้ทดสอบการพิมพ์กับเครื่องพิมพ์ Windows จริง ถ้าคำสั่งพิมพ์ PDF ใช้ไม่ได้ ระบบจะส่ง PNG ทีละหน้า ซึ่งอาจเปิดหน้าต่างพิมพ์ทีละหน้า
+- ลบคอลัมน์สถานะแล้ว แถวที่เคยเสร็จแต่เลยกำหนดจะเตือนอีกครั้ง เพราะไม่มีอะไรบอกว่าเสร็จแล้ว
+- Ctrl+Z ไม่คืนสี `notify:*`
+- ป้ายกลุ่มบนแถบเครื่องมือกว้างคงที่ 124 พิกเซล ดังนั้นป้ายภาษาไทยที่ยาวจะขึ้นบรรทัดใหม่
+- เมนูลอยของปุ่ม “+ คอลัมน์” ไม่ตรวจโหมดมุมมองเอง มีปุ่มที่ซ่อนและ `AddSystemColumnAsync` เป็นตัวกัน
+- ภาพและการพิมพ์ไม่วาดสีตัวอักษรของเลขแถว และไม่ใช้สี `section:table`
+- ช่องความกว้างในหน้าตั้งค่าคอลัมน์เดิม (`ColumnSettingsDialog`) ยังเป็นตัวเลื่อนตัวเลข จึงปัดและจำกัดค่าเอง (801 กลายเป็น 800) ต่างจากกล่องความกว้างของ 2.6 ที่ปฏิเสธตัวเลขนอกช่วง
+
+ชุดนี้ยังไม่ได้ทดสอบบน Windows จริง
+
+## English
+
+TableNote 2.5.0 brings features 2.1 through 2.6.
+
+- **2.1** Collapsible column groups. CSV/XLSX export and Excel-style copy still include collapsed columns. Pasting from Excel still skips hidden columns.
+- **2.2** Image export and printing of the table as shown on screen.
+- **2.3** A detail table for chosen cells.
+- **2.4** Alert boxes: add, edit, reorder, and delete (asks first). These edits are not undone with Ctrl+Z.
+- **2.5** RGB colours stored in `partColors`. An alert box is `alert:{id}`.
+- **2.6** Typed column width (72–800) and row height (`rowHeights`).
+- Toolbar buttons are grouped into 5 labelled groups, and a top menu bar (File / Table / Column / Row / View / Help) reuses the right-click menu builders.
+- The status column and the reminder-date column can be deleted and added back, at most one of each. Older files still open.
+- Print fixes: a page break does not split a row, the column header is repeated on every page, a multi-page job is sent as one PDF, print pages are 200 dpi, and temporary print files are kept and removed after one hour.
+
+**Security:** `System.Drawing.Common` is pinned to 4.7.3, fixing GHSA-rxg9-xrhp-64gj (critical), which was pulled in by `Microsoft.Toolkit.Uwp.Notifications` 7.1.3.
+
+The save-file format stays at version 6. A TableNote 2.4.2 file (format version 5) still opens. The first save writes version 6 and keeps the existing data.
+
+### Known limitations
+
+- Printing has not been tested on a real Windows printer. If the PDF print verb fails, printing falls back to one PNG per page, which may show one dialog per page.
+- Deleting the status column makes rows that were done but overdue alert again, because nothing marks them done.
+- Undo does not restore `notify:*` colours.
+- Toolbar group labels are a fixed 124px wide, so a long Thai label wraps.
+- The “+ column” flyout itself does not check view mode. The hidden button and `AddSystemColumnAsync` guard it.
+- Image and print do not draw row-number text colour or `section:table`.
+- The width field in the older Column settings dialog (`ColumnSettingsDialog`) still uses a numeric stepper, which silently clamps and rounds (801 becomes 800). The 2.6 column-width dialog rejects a number outside 72–800.
+
+This build has not been tested on a real Windows machine.
+
+## v2.4.2 (12 November 2026)
+
+TableNote 2.4.2
+
+- English is the default UI. User-facing strings live in `lang/*.json`; add a language by copying `en.json`.
+- The taskbar icon is shown in normal use. When the window is pinned to the desktop, the app is tray-only.
+- Fixed a crash when several reminders fire at once. Errors are logged to `tablenote.log`.
+- Export dates use ISO `yyyy-MM-dd`.
+- Added README, CONTRIBUTING, CHANGELOG, and LICENSE.
+
+The Windows x64 build will be attached separately.
+
+Built with AI (Grok) for office use.
+
+## v2.4.0 (12 November 2026)
+
+Review build of TableNote v2.4.0 for Windows x64.
+Built with AI (Grok) for office use.
+
+Downloads
+- TableNote-win-x64-v2.4.0-review.zip: unzip and run TableNote.exe (no install needed)
+- TableNote-source-v2.4.0-review.zip: source code (C# / .NET)
+
+Notes
+- User data is stored locally in AppData, not in this repository.
+- This is a review build; please report any issues.
