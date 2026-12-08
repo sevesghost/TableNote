@@ -38,7 +38,9 @@ public sealed class SoundDialog : Window
     public SoundDialog(string soundId, int volume, bool muted, double zoom = 1)
     {
         Title = Localizer.T("sound.title");
-        Width = 440 * Math.Clamp(zoom, 0.8, 2);
+        // The table can be 10–400%. This dialog stays 50–200%, and the window and the text use the same scale.
+        zoom = ZoomScale.PopupFactor((int)Math.Round(zoom * 100));
+        Width = 440 * zoom;
         SizeToContent = SizeToContent.Height;
         CanResize = false;
         ShowInTaskbar = false;

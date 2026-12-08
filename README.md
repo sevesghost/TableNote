@@ -4,7 +4,7 @@
 
 A lightweight, Excel-like task table for Windows with due-date and advance reminders, built with Avalonia on .NET 10.
 
-Current version: **2.7.0** (24 November 2026). The interface is English by default; switch to Thai in **View → Language**. English manual: [`docs/manual-en.md`](docs/manual-en.md).
+Current version: **2.8.0** (8 December 2026). The interface is English by default; switch to Thai in **View → Language**. English manual: [`docs/manual-en.md`](docs/manual-en.md).
 
 ## What is TableNote?
 
@@ -12,6 +12,7 @@ TableNote is a small editable table for keeping track of tasks. Each row is a ta
 
 ## Features
 
+- **Zoom (2.8.0):** the status bar (bottom right) has an Excel-style control: **−**, a slider, **+**, and a percent you can click and type (10–400%, for example 85). 100% is the middle of the slider; dragging snaps by 10%. Double-click the percent or press Ctrl+0 to return to 100%. The table scales as a whole (text, rows, columns, padding, borders) so its shape stays, and the text stays sharp. The level is remembered in `settings.json`. Ctrl+mouse wheel, Ctrl++ / Ctrl+− / Ctrl+0, and the toolbar **A− / 100% / A+** buttons do the same zoom.
 - **Calendar (2.7.0):** **Calendar** on the toolbar (F9, **Table → Calendar…**, or the tray menu) shows the month with every row that has a due date on its day — time and title, coloured like the table — and the details when you point at a day. Click a day for its pop-up table: the table's own rows due that day; **+ Row** adds one, and what you type there is in the table at once, and the other way round. Reminders work as for every row. The calendar can also sit on the wallpaper at the bottom right. See [Calendar](#calendar).
 - **Draw on the table, in layers (2.6.1.1):** **Draw** on the toolbar turns drawing on: pen, eraser, ruler (Shift for 15° steps), Clear all, pen colour, size, sharpness 0–100 % per layer (clear to faded), undo / redo, and pictures you can move and resize. Up to 10 layers, each shown or hidden with a tick (also **View → Note layers**). **Pictures in cells:** right-click a cell → **Insert picture in cell…**; the cell's **Picture ▾ / ▸** button shows or hides it. Kept in `layers.json` and `images/` next to `note.json`.
 - **Faster start (2.6.1):** the exe carries its code compiled ahead of time, so TableNote opens about 3 to 4 times sooner and uses less CPU and memory after it starts; table cells are lighter. `tablenote.log` records how long each step of a start took. See [docs/performance.md](docs/performance.md).
@@ -72,7 +73,7 @@ TableNote is a small editable table for keeping track of tasks. Each row is a ta
 - Wallpaper mode (Windows), a system tray menu, launch at sign-in, and an `--edit` startup flag.
 - Autosave about 1.5 seconds after you stop typing.
 - The interface is English by default; switch to Thai in **View → Language** (saved in `settings.json`).
-- Zoom 80–200% (A− / 100% / A+, Ctrl +/−/0, Ctrl+wheel). From 2.6.0 zoom scales the alert boxes and the table; the menu and toolbar keep their size.
+- Zoom 10–400% from the status bar (slider, − / +, or type a percent such as 85), or A− / 100% / A+, Ctrl +/−/0, Ctrl+wheel. Zoom scales the alert boxes and the table together; the menu, toolbar and status bar keep their size.
 - Export the table to .xlsx, .csv, or .txt (see [Exporting](#exporting)).
 
 ### Reminders keep running
@@ -128,8 +129,9 @@ The in-app Help (**Help → Help** in the menu bar, or Help / วิธีใช
 | Ctrl+Y / Ctrl+Shift+Z | Redo (also Table → Redo) |
 | Alt+F4 / the window's X | Close the window; TableNote keeps running in the tray (File → Exit TableNote quits) |
 | Ctrl+Shift+E | Back to the editor from wallpaper mode (Windows) |
-| Ctrl++ / Ctrl+− / Ctrl+0 | Zoom in / zoom out / back to 100% |
+| Ctrl++ / Ctrl+− / Ctrl+0 | Zoom in / zoom out / back to 100% (10–400%) |
 | Ctrl+mouse wheel | Zoom in or out |
+| Status bar − / slider / + | Zoom; click the percent to type an exact size (double-click it for 100%) |
 | Ctrl+Home / Ctrl+End | Go to the first cell / the last cell of the last row |
 
 ## Days counter

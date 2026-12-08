@@ -154,6 +154,8 @@
   "tip.zoom_out": "Zoom out (Ctrl\u002B−)",
   "tip.zoom_reset": "Reset zoom (Ctrl\u002B0)",
   "tip.zoom_in": "Zoom in (Ctrl\u002B\u002B)",
+  "tip.zoom_slider": "Drag to zoom, 10–400%. 100% is the middle. Snaps by 10%.",
+  "tip.zoom_percent": "Type a zoom, for example 85. Enter keeps it. Double-click or Ctrl\u002B0 returns to 100%.",
   "app.title": "TableNote",
   "status.autosave": "Autosave",
   "status.saved_at": "Saved at {0}",

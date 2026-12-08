@@ -172,8 +172,9 @@ public sealed class AppSettings
     /// <summary>2.7.0: the calendar leaves out done rows (written only when on).</summary>
     public bool CalendarHideDone { get; set; }
     public CalendarPrefs CalendarPrefs => new(CalendarWallpaper, CalendarOps.NormalizeWeekStart(CalendarWeekStart), CalendarHideDone);
-    public const int MinScale = 80, MaxScale = 200, ScaleStep = 10;
-    public static int ClampScale(int s) => s < MinScale || s > MaxScale ? 100 : (int)Math.Round(s / (double)ScaleStep) * ScaleStep;
+    // 2.8.0: 10–400% (was 80–200). A typed 85% is kept; only a value outside the range becomes 100.
+    public const int MinScale = ZoomScale.Min, MaxScale = ZoomScale.Max, ScaleStep = ZoomScale.Step;
+    public static int ClampScale(int s) => ZoomScale.NormalizeStored(s);
 
     public static string PathFor(string notePath) => Path.Combine(Path.GetDirectoryName(notePath) ?? ".", "settings.json");
 
@@ -196,7 +197,7 @@ public sealed class AppSettings
                     s.Language = l != null && Localizer.IsSupported(l) ? l : Localizer.Fallback; // v2.4.2: any embedded language
                 }
                 else if ((prop.NameEquals("uiScale") || prop.NameEquals("scale")) && prop.Value.ValueKind == System.Text.Json.JsonValueKind.Number && prop.Value.TryGetInt32(out var sc))
-                    s.Scale = ClampScale(sc); // out of range / not a number → 100 (Z7)
+                    s.Scale = ClampScale(sc); // outside 10–400 / not a whole number → 100; 85 is kept (Z7, 2.8.0)
                 else if (prop.NameEquals("wallpaperTipShown") && prop.Value.ValueKind == System.Text.Json.JsonValueKind.True)
                     s.WallpaperTipShown = true;
                 else if (prop.NameEquals("reminderSound") && prop.Value.ValueKind == System.Text.Json.JsonValueKind.String)

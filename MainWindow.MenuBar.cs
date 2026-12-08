@@ -184,9 +184,9 @@ public partial class MainWindow
 
         _hideDoneItem = CheckItem("toolbar.hide_done", HideDoneBox);
         _viewSortItem = Act("toolbar.sort_due", SortByDue);
-        _zoomOutItem = Act("tray.zoom_out", () => SetZoom(_settings.Scale - AppSettings.ScaleStep));
-        _zoomResetItem = Act("tray.zoom_reset", () => SetZoom(100));
-        _zoomInItem = Act("tray.zoom_in", () => SetZoom(_settings.Scale + AppSettings.ScaleStep));
+        _zoomOutItem = Act("tray.zoom_out", ZoomOut);
+        _zoomResetItem = Act("tray.zoom_reset", ZoomReset);
+        _zoomInItem = Act("tray.zoom_in", ZoomIn);
         _languageMenu = new MenuItem();
         _languageMenu.SubmenuOpened += (_, _) => FillLanguageMenu();
 
