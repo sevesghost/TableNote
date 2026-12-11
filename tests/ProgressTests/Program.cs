@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO.Compression;
 using System.Text.Json.Nodes;
 using Avalonia;
 using Avalonia.Controls;
@@ -191,6 +192,112 @@ Ok(saved.Contains("\"progress\"") && !saved.Contains("\"entries\""), "note.json 
 var reloaded = NoteStore.Load(note);
 Ok(ProgressLog.IsColumn(reloaded.Document, pcol), "the column type survives save and load");
 
+// A locked read must not be cached as an empty month and then overwritten.
+var bug = "bugrow1";
+var june = new DateOnly(2026, 6, 15);
+var lockedPath = Path.Combine(store.Root, bug, "2026-06.json");
+Directory.CreateDirectory(Path.GetDirectoryName(lockedPath)!);
+File.WriteAllText(lockedPath, """
+{"version":1,"entries":[{"id":"keep1","date":"2026-06-15","text":"keep me","status":"continue","added":"2026-06-15T08:00:00"}]}
+""");
+var locked = new ProgressLogStore(note);
+locked.ReadText = _ => throw new IOException("locked by another program");
+Ok(locked.Add(bug, june, "should not land", null, null, now) == null, "a locked month is not written");
+Ok(File.ReadAllText(lockedPath).Contains("keep me") && !File.ReadAllText(lockedPath).Contains("should not land"), "the locked file is unchanged");
+locked.ReadText = null;
+Ok(locked.Month(bug, 2026, 6).Any(e => e.Text == "keep me"), "the month reads again once the lock is gone");
+Ok(locked.Add(bug, june, "after the lock", null, null, now) != null && locked.Month(bug, 2026, 6).Count == 2, "a later add keeps the original entry");
+
+// A corrupt file that cannot be moved aside is not overwritten.
+var mayPath = Path.Combine(store.Root, bug, "2024-05.json");
+File.WriteAllText(mayPath, "{ not json");
+var stuck = new ProgressLogStore(note);
+stuck.FailQuarantine = true;
+Ok(stuck.Month(bug, 2024, 5).Count == 0 && stuck.Add(bug, new DateOnly(2024, 5, 2), "nope", null, null, now) == null, "a file that cannot be set aside is not replaced");
+Ok(File.ReadAllText(mayPath) == "{ not json" && Directory.GetFiles(Path.Combine(store.Root, bug), "2024-05.json.bad-*").Length == 0, "the corrupt file is still the original");
+
+// Target month full: the foreign entry stays in the source file.
+var cap = new ProgressLogStore(note) { EntryCap = 1 };
+Ok(cap.Add(bug, new DateOnly(2024, 8, 1), "august is full", null, null, now) != null, "one entry fills the test cap");
+var sepPath = Path.Combine(store.Root, bug, "2024-09.json");
+File.WriteAllText(sepPath, """
+{"version":1,"entries":[{"id":"stay9","date":"2024-08-20","text":"stays in september","status":"continue","added":"2024-08-20T08:00:00"}]}
+""");
+cap.Month(bug, 2024, 9);
+Ok(File.ReadAllText(sepPath).Contains("stay9") && cap.Month(bug, 2024, 8).Count == 1 && cap.Month(bug, 2024, 8)[0].Text == "august is full",
+    "a full target month keeps the entry in the source file");
+
+// Destination saved, source save failed: roll the destination back.
+var moveRow = "moverow1";
+var mover = new ProgressLogStore(note);
+var stay = mover.Add(moveRow, new DateOnly(2024, 4, 4), "stay in april", null, null, now) ?? throw new InvalidOperationException("add");
+mover.FailSaveCountdown = 2;
+Ok(!mover.Update(moveRow, stay.Id, new DateOnly(2024, 3, 3), "stay in april", ProgressStatuses.Continue, ""), "a half-finished move is refused");
+Ok(mover.Month(moveRow, 2024, 4).Any(e => e.Id == stay.Id) && mover.Month(moveRow, 2024, 3).All(e => e.Id != stay.Id),
+    "the entry is still only in the source month");
+
+// Two copies whose dates match their files: keep the earlier date.
+var dupDir = Path.Combine(store.Root, bug);
+File.WriteAllText(Path.Combine(dupDir, "2026-02.json"), """
+{"version":1,"entries":[{"id":"dup1","date":"2026-02-02","text":"february original","status":"continue","added":"2026-02-02T08:00:00"}]}
+""");
+File.WriteAllText(Path.Combine(dupDir, "2026-03.json"), """
+{"version":1,"entries":[{"id":"dup1","date":"2026-03-03","text":"march copy","status":"continue","added":"2026-02-02T08:00:00"}]}
+""");
+var dups = new ProgressLogStore(note);
+Ok(dups.Search(bug, "february").Count == 1 && dups.Search(bug, "march copy").Count == 0,
+    "a duplicated id keeps the copy in the earlier month");
+Ok(dups.Month(bug, 2026, 2).Any(e => e.Id == "dup1"), "february still has the original");
+
+// Skipped entries are copied aside before the file is rewritten.
+var skipPath = Path.Combine(dupDir, "2026-07.json");
+File.WriteAllText(skipPath, """
+{"version":1,"entries":[{"id":"good7","date":"2026-07-07","text":"good july","status":"continue","added":"2026-07-07T08:00:00"},{"date":"nope","text":"drop me please"}]}
+""");
+var skipper = new ProgressLogStore(note);
+Ok(skipper.Update(bug, "good7", new DateOnly(2026, 7, 7), "good july edited", ProgressStatuses.Continue, ""), "the readable entry can be edited");
+var bak = Directory.GetFiles(dupDir, "2026-07.json.bak*");
+Ok(bak.Length == 1 && File.ReadAllText(bak[0]).Contains("drop me please") && !File.ReadAllText(skipPath).Contains("drop me please") && File.ReadAllText(skipPath).Contains("good july edited"),
+    "skipped entries are backed up before the file is rewritten", bak.Length.ToString());
+
+Ok(ProgressLog.MaxFileBytes >= 8 * 1024 * 1024 && ProgressLog.MaxPerMonth * ((2000 * 3 * 2) + 250) < ProgressLog.MaxFileBytes,
+    "a full month of long Thai text fits under the file cap");
+var tiny = new ProgressLogStore(note);
+Ok(tiny.Add(bug, new DateOnly(2023, 1, 15), "short", null, null, now) != null, "a small entry fits");
+tiny.MaxBytes = (int)new FileInfo(Path.Combine(store.Root, bug, "2023-01.json")).Length;
+Ok(tiny.Add(bug, new DateOnly(2023, 1, 16), new string('x', 200), null, null, now) == null && tiny.Month(bug, 2023, 1).Count == 1 && tiny.Month(bug, 2023, 1)[0].Text == "short",
+    "a save that would exceed the file cap is refused and the month is unchanged");
+
+// Milliseconds keep two entries from the same second in order after a restart.
+var clock = new DateTime(2026, 5, 5, 12, 0, 0);
+var orderStore = new ProgressLogStore(note);
+var msEarly = orderStore.Add(bug, new DateOnly(2022, 5, 5), "first in the second", null, null, clock) ?? throw new InvalidOperationException("add");
+var msLate = orderStore.Add(bug, new DateOnly(2022, 5, 5), "second in the second", null, null, clock.AddMilliseconds(40)) ?? throw new InvalidOperationException("add");
+var ordered = new ProgressLogStore(note).Month(bug, 2022, 5);
+Ok(ordered.Count >= 2 && ordered[0].Id == msLate.Id && ordered[1].Id == msEarly.Id, "newer milliseconds stay first after reload", string.Join(",", ordered.Select(e => e.Text)));
+Ok(File.ReadAllText(Path.Combine(store.Root, bug, "2022-05.json")).Contains(".040"), "added stores milliseconds");
+
+var seen = new ProgressLogStore(note);
+Ok(seen.Add(bug, new DateOnly(2021, 6, 1), "cached", null, null, now) != null, "an entry is cached");
+var seenPath = Path.Combine(store.Root, bug, "2021-06.json");
+File.WriteAllText(seenPath, File.ReadAllText(seenPath).Replace("cached", "synced from outside"));
+File.SetLastWriteTimeUtc(seenPath, DateTime.UtcNow.AddMinutes(3));
+Ok(seen.Month(bug, 2021, 6).Any(e => e.Text == "synced from outside"), "a file changed on disk is read again instead of the cache");
+
+Ok(new ProgressLogStore(note).Search(bug, "2569").Any(e => e.Date.Year == 2026), "search matches a Buddhist year");
+Ok(!new ProgressLogStore(note).Search(bug, "2400").Any(), "a Buddhist year that is not on an entry does not match");
+
+var textDoc = NoteDocument.CreateDefault();
+var textEntry = new ProgressEntry { Id = "t", Date = new DateOnly(2026, 5, 5), Text = "-5", Status = ProgressStatuses.Continue, Notes = "-5", Added = clock };
+var xlsxText = Path.Combine(dir, "text.xlsx");
+ProgressLog.Export(textDoc, 0, [textEntry], xlsxText);
+using (var zip = ZipFile.OpenRead(xlsxText))
+{
+    using var reader = new StreamReader(zip.GetEntry("xl/worksheets/sheet1.xml")!.Open());
+    var sheet = reader.ReadToEnd();
+    Ok(sheet.Contains("inlineStr") && sheet.Contains("-5") && !sheet.Contains("<v>-5</v>"), "What was done and Notes are text cells", sheet);
+}
+
 // Pop-up: today's month, Enter adds an entry, a past month asks for Edit.
 Localizer.SetLanguage("en");
 var uiDir = Directory.CreateTempSubdirectory("tn-plog-ui").FullName;
@@ -232,6 +339,28 @@ prev.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
 Pump(dialog);
 var unlock = dialog.GetVisualDescendants().OfType<Button>().First(b => b.Name == "ProgressUnlock");
 Ok(unlock.IsVisible, "a past month shows Edit before it can be changed");
+dialog.GetVisualDescendants().OfType<Button>().First(b => b.Name == "ProgressNext").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+Pump(dialog);
+var editButton = dialog.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Name == "ProgressEdit");
+Ok(editButton != null, "the current month has an Edit button", string.Join(" | ", dialog.GetVisualDescendants().OfType<Button>().Select(b => (b.Name ?? "") + "=" + b.Content)));
+if (editButton != null)
+{
+    editButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+    Pump(dialog, 80);
+    var editing = dialog.GetVisualDescendants().OfType<TextBox>().FirstOrDefault(t => t.Name == "ProgressEditText");
+    var save = dialog.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Name == "ProgressSave");
+    Ok(editing != null && save != null, "Edit opens the entry", editing == null ? "no text box" : "no save");
+    if (editing != null && save != null)
+    {
+        editing.Text = "KEEP ME -5";
+        ui.MaxBytes = 40;
+        save.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        Pump(dialog, 40);
+        Ok(dialog.GetVisualDescendants().OfType<TextBlock>().Any(t => (t.Text ?? "").Contains("Couldn't save", StringComparison.Ordinal))
+            && dialog.GetVisualDescendants().OfType<TextBox>().Any(t => (t.Text ?? "").Contains("KEEP ME -5", StringComparison.Ordinal)),
+            "a failed save shows an error and keeps the typed text");
+    }
+}
 dialog.Close();
 
 Console.WriteLine(fail == 0 ? "ProgressTests: all passed" : $"ProgressTests: {fail} failed");

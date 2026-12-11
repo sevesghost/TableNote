@@ -199,7 +199,7 @@ public sealed class ProgressDialog : Window
         Content = Math.Abs(zoom - 1) < 0.001 ? body : new LayoutTransformControl { LayoutTransform = new ScaleTransform(zoom, zoom), Child = body };
 
         Opened += (_, _) => _quick.Focus();
-        Closing += (_, _) => KeepEdit();
+        Closing += (_, e) => { if (!KeepEdit()) e.Cancel = true; };
         Render();
     }
 
@@ -225,7 +225,7 @@ public sealed class ProgressDialog : Window
     {
         var text = (_quick.Text ?? "").Trim();
         if (text.Length == 0) return;
-        KeepEdit();
+        if (!KeepEdit()) return;
         var today = DateOnly.FromDateTime(DateTime.Today);
         var added = _model.Store.Add(_model.RowId, today, text, ProgressStatuses.Continue, "", DateTime.Now);
         if (added == null)
@@ -362,6 +362,7 @@ public sealed class ProgressDialog : Window
             if (!editing)
             {
                 var edit = Quiet(Localizer.T("plog.edit"));
+                edit.Name = "ProgressEdit";
                 edit.Click += (_, _) => StartEdit(entry);
                 var delete = Quiet("✕");
                 ToolTip.SetTip(delete, Localizer.T("plog.delete"));
@@ -369,7 +370,7 @@ public sealed class ProgressDialog : Window
                 delete.Click += (_, _) =>
                 {
                     if (!armed) { armed = true; delete.Content = Localizer.T("plog.delete_ask"); delete.Foreground = DangerFg; return; }
-                    KeepEdit();
+                    if (!KeepEdit()) return;
                     if (_model.Store.Remove(_model.RowId, entry.Id)) { _model.Changed(); _footerNote.Text = Localizer.T("plog.removed"); }
                     Render();
                 };
@@ -419,6 +420,7 @@ public sealed class ProgressDialog : Window
         _editPicker = picker;
         var box = new TextBox
         {
+            Name = "ProgressEditText",
             Text = _editText ?? entry.Text,
             MaxLength = TableLimits.MaxCellChars,
             TextWrapping = TextWrapping.Wrap,
@@ -436,7 +438,7 @@ public sealed class ProgressDialog : Window
             MinHeight = 32
         };
         _editNotesBox = notes;
-        var save = new Button { Content = Localizer.T("common.save"), Padding = new Thickness(12, 3), Margin = new Thickness(0, 0, 6, 0) };
+        var save = new Button { Name = "ProgressSave", Content = Localizer.T("common.save"), Padding = new Thickness(12, 3), Margin = new Thickness(0, 0, 6, 0) };
         var cancel = new Button { Content = Localizer.T("common.cancel"), Padding = new Thickness(12, 3) };
         void RefreshSave() => save.IsEnabled = (box.Text ?? "").Trim().Length > 0;
         RefreshSave();
@@ -486,6 +488,11 @@ public sealed class ProgressDialog : Window
                 _model.Changed();
                 Render();
             }
+            else
+            {
+                _footerNote.Text = Localizer.T("plog.save_failed");
+                Render();
+            }
         };
         return panel;
     }
@@ -518,7 +525,7 @@ public sealed class ProgressDialog : Window
     {
         if (Locked) return;
         if (_editId == entry.Id) { _editTextBox?.Focus(); return; }
-        KeepEdit();
+        if (!KeepEdit()) { Render(); return; }
         _editId = entry.Id;
         _editText = entry.Text;
         _editNotes = entry.Notes;
@@ -535,12 +542,18 @@ public sealed class ProgressDialog : Window
         var date = DateOnly.FromDateTime(_editDate ?? DateTime.Today);
         var current = Find(_editId);
         if (current == null) { CancelEdit(); return; }
-        if (_model.Store.Update(_model.RowId, _editId, date, text, current.Status, _editNotes ?? ""))
+        if (!_model.Store.Update(_model.RowId, _editId, date, text, current.Status, _editNotes ?? ""))
         {
-            if (date.Year != _year || date.Month != _month) { _year = date.Year; _month = date.Month; }
-            _model.Changed();
-            _footerNote.Text = Localizer.T("plog.changed");
+            _editText = text;
+            _editNotes = _editNotes ?? "";
+            _editDate = date.ToDateTime(TimeOnly.MinValue);
+            _footerNote.Text = Localizer.T("plog.save_failed");
+            Render();
+            return;
         }
+        if (date.Year != _year || date.Month != _month) { _year = date.Year; _month = date.Month; }
+        _model.Changed();
+        _footerNote.Text = Localizer.T("plog.changed");
         _editId = null;
         _editText = _editNotes = null;
         _editDate = null;
@@ -555,24 +568,45 @@ public sealed class ProgressDialog : Window
         Render();
     }
 
-    /// <summary>Writes the open edit (when it changed) before adding, deleting or closing the editor.</summary>
-    private void KeepEdit()
+    /// <summary>Writes the open edit (when it changed) before adding, deleting or closing the editor.
+    /// False when the write failed: the editor stays open and the typed text is kept.</summary>
+    private bool KeepEdit()
     {
-        if (_editId == null) return;
+        if (_editId == null) return true;
         CaptureEdit();
         var id = _editId;
         var text = (_editText ?? "").Trim();
         var notes = _editNotes ?? "";
         var date = _editDate;
+        var current = Find(id);
+        if (current == null || text.Length == 0)
+        {
+            _editId = null;
+            _editText = _editNotes = null;
+            _editDate = null;
+            return true;
+        }
+        var next = DateOnly.FromDateTime(date ?? current.Date.ToDateTime(TimeOnly.MinValue));
+        if (text == current.Text && notes.Trim() == current.Notes && next == current.Date)
+        {
+            _editId = null;
+            _editText = _editNotes = null;
+            _editDate = null;
+            return true;
+        }
+        if (!_model.Store.Update(_model.RowId, id, next, text, current.Status, notes))
+        {
+            _editText = text;
+            _editNotes = notes;
+            _editDate = date;
+            _footerNote.Text = Localizer.T("plog.save_failed");
+            return false;
+        }
         _editId = null;
         _editText = _editNotes = null;
         _editDate = null;
-        var current = Find(id);
-        if (current == null || text.Length == 0) return;
-        var next = DateOnly.FromDateTime(date ?? current.Date.ToDateTime(TimeOnly.MinValue));
-        if (text == current.Text && notes.Trim() == current.Notes && next == current.Date) return;
-        if (_model.Store.Update(_model.RowId, id, next, text, current.Status, notes))
-            _model.Changed();
+        _model.Changed();
+        return true;
     }
 
     private void CaptureEdit()

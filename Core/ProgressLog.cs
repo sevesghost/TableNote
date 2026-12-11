@@ -1,6 +1,10 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+
+[assembly: InternalsVisibleTo("ProgressTests")]
 
 namespace TableNote;
 
@@ -55,6 +59,8 @@ public sealed class ProgressMonth
     public int Version { get; set; } = 1;
     public List<ProgressEntry> Entries { get; set; } = [];
     public JsonObject? Extra { get; set; }
+    /// <summary>Entries dropped while reading (bad shape, duplicate id). The original file is copied to .bak before the next save.</summary>
+    public int Skipped { get; set; }
 }
 
 /// <summary>A day of entries, newest day first. <see cref="WeekHeader"/> is set on the first day of each week in that order.</summary>
@@ -75,7 +81,9 @@ public sealed class ProgressDayGroup
 public static class ProgressLog
 {
     public const int MaxPerMonth = 400;
-    public const int MaxFileBytes = 1024 * 1024;
+    /// <summary>Same cap as note.json. A full month (400 entries, 2,000 Thai characters in the text and the notes)
+    /// is about 5 MB of UTF-8; the cap stays above that, and a save refuses to write anything larger.</summary>
+    public const int MaxFileBytes = 8 * 1024 * 1024;
     public const int MinYear = 1970;
     public const int MaxYear = 2100;
 
@@ -217,7 +225,8 @@ public static class ProgressLog
     public static void Export(NoteDocument doc, int row, IReadOnlyList<ProgressEntry> entries, string path)
     {
         var (headers, rows) = ExportRows(doc, row, entries);
-        Exporter.Export(rows, headers, path, Exporter.FormatForPath(path));
+        // What was done and Notes stay text, so "-5" is not stored as a number.
+        Exporter.Export(rows, headers, path, Exporter.FormatForPath(path), textColumns: new HashSet<int> { 2, 4 });
     }
 
     internal static JsonObject EntryJson(ProgressEntry e)
@@ -230,7 +239,7 @@ public static class ProgressLog
             ["status"] = ProgressStatuses.Normalize(e.Status)
         };
         if (e.Notes.Length > 0) o["notes"] = e.Notes;
-        o["added"] = e.Added.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture);
+        o["added"] = e.Added.ToString("yyyy-MM-dd'T'HH:mm:ss.fff", CultureInfo.InvariantCulture);
         if (e.Extra != null)
             foreach (var p in e.Extra)
                 if (!EntryProps.Contains(p.Key)) o[p.Key] = p.Value?.DeepClone();
@@ -270,19 +279,23 @@ public static class ProgressLog
             extra[p.Key] = p.Value?.DeepClone();
         }
         month.Extra = extra;
+        if (root["entries"] is null)
+            return true;
         if (root["entries"] is not JsonArray arr)
         {
-            if (root["entries"] != null) issues.Add("entries is not an array, none read");
-            return true;
+            issues.Add("entries is not an array");
+            return false;
         }
         var seen = new HashSet<string>(StringComparer.Ordinal);
+        var skipped = 0;
         foreach (var item in arr)
         {
-            if (item is not JsonObject eo) { issues.Add("an entry is not an object, skipped"); continue; }
-            if (!TryEntry(eo, out var entry, issues)) continue;
-            if (!seen.Add(entry.Id)) { issues.Add("duplicate id " + entry.Id + ", skipped"); continue; }
+            if (item is not JsonObject eo) { issues.Add("an entry is not an object, skipped"); skipped++; continue; }
+            if (!TryEntry(eo, out var entry, issues)) { skipped++; continue; }
+            if (!seen.Add(entry.Id)) { issues.Add("duplicate id " + entry.Id + ", skipped"); skipped++; continue; }
             month.Entries.Add(entry);
         }
+        month.Skipped = skipped;
         _ = fileYear;
         _ = fileMonth;
         return true;
@@ -306,7 +319,7 @@ public static class ProgressLog
         var id = Str(eo, "id").Trim();
         if (id.Length == 0 || id.Length > 64) id = Guid.NewGuid().ToString("N");
         var addedText = Str(eo, "added");
-        var added = DateTime.TryParseExact(addedText, "yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var a)
+        var added = DateTime.TryParseExact(addedText, ["yyyy-MM-dd'T'HH:mm:ss.fff", "yyyy-MM-dd'T'HH:mm:ss"], CultureInfo.InvariantCulture, DateTimeStyles.None, out var a)
             ? a : date.ToDateTime(TimeOnly.MinValue);
         JsonObject? extra = null;
         foreach (var p in eo)
@@ -331,9 +344,27 @@ public sealed class ProgressLogStore
 {
     private readonly string _notePath;
     private readonly object _gate = new();
-    private readonly Dictionary<(string Row, int Year, int Month), ProgressMonth> _files = new();
+    private readonly Dictionary<(string Row, int Year, int Month), Slot> _files = new();
     private readonly Dictionary<string, (int Count, DateOnly? Latest)> _totals = new();
     private readonly HashSet<string> _adopting = new(StringComparer.Ordinal);
+    /// <summary>Test hook: read a month file. Null uses <see cref="File.ReadAllText"/>.</summary>
+    internal Func<string, string>? ReadText;
+    /// <summary>Test hook: the next quarantine (corrupt / too big) fails and leaves the file in place.</summary>
+    internal bool FailQuarantine;
+    /// <summary>Test hook: counts down on each save. The save that reaches 0 is refused and the counter stays 0. 0 refuses nothing.</summary>
+    internal int FailSaveCountdown;
+    /// <summary>Test hook: entry cap, so a full month can be exercised without writing 400 entries.</summary>
+    internal int EntryCap = ProgressLog.MaxPerMonth;
+    /// <summary>Test hook: byte cap for one month file. Defaults to <see cref="ProgressLog.MaxFileBytes"/>.</summary>
+    internal int MaxBytes = ProgressLog.MaxFileBytes;
+
+    private sealed class Slot
+    {
+        public required ProgressMonth Month { get; init; }
+        public bool Missing { get; init; }
+        public long Length { get; init; }
+        public DateTime MtimeUtc { get; init; }
+    }
 
     public ProgressLogStore(string notePath) => _notePath = notePath;
 
@@ -358,13 +389,14 @@ public sealed class ProgressLogStore
             if (_totals.TryGetValue(rowId, out var cached)) return cached;
             DateOnly? latest = null;
             var n = 0;
-            foreach (var e in AllCore(rowId))
+            var entries = AllCore(rowId, out var complete);
+            foreach (var e in entries)
             {
                 n++;
                 if (latest == null || e.Date > latest) latest = e.Date;
             }
             var t = (n, latest);
-            _totals[rowId] = t;
+            if (complete) _totals[rowId] = t;
             return t;
         }
     }
@@ -377,7 +409,7 @@ public sealed class ProgressLogStore
             var list = new List<(int Year, int Month, int Count)>();
             foreach (var (y, m) in ListFiles(rowId))
             {
-                var month = LoadCore(rowId, y, m);
+                if (!TryLoad(rowId, y, m, out var month)) continue;
                 if (month.Entries.Count > 0) list.Add((y, m, month.Entries.Count));
             }
             list.Sort((a, b) => b.Year != a.Year ? b.Year - a.Year : b.Month - a.Month);
@@ -390,7 +422,8 @@ public sealed class ProgressLogStore
         lock (_gate)
         {
             if (!ProgressLog.IsSafeRowId(rowId) || month is < 1 or > 12) return [];
-            return LoadCore(rowId, year, month).Entries.Select(e => e.Copy()).OrderByDescending(e => e.Date).ThenByDescending(e => e.Added).ThenByDescending(e => e.Id, StringComparer.Ordinal).ToList();
+            if (!TryLoad(rowId, year, month, out var loaded)) return [];
+            return loaded.Entries.Select(e => e.Copy()).OrderByDescending(e => e.Date).ThenByDescending(e => e.Added).ThenByDescending(e => e.Id, StringComparer.Ordinal).ToList();
         }
     }
 
@@ -400,7 +433,7 @@ public sealed class ProgressLogStore
         if (q.Length == 0 || !ProgressLog.IsSafeRowId(rowId)) return [];
         lock (_gate)
         {
-            return AllCore(rowId).Where(e => Matches(e, q)).Select(e => e.Copy())
+            return AllCore(rowId, out _).Where(e => Matches(e, q)).Select(e => e.Copy())
                 .OrderByDescending(e => e.Date).ThenByDescending(e => e.Added).ThenByDescending(e => e.Id, StringComparer.Ordinal)
                 .ToList();
         }
@@ -413,8 +446,8 @@ public sealed class ProgressLogStore
             if (!ProgressLog.IsSafeRowId(rowId) || !GoodDate(date)) return null;
             var body = TableLimits.Clip((text ?? "").Trim(), TableLimits.MaxCellChars);
             if (body.Length == 0) return null;
-            var month = LoadCore(rowId, date.Year, date.Month);
-            if (month.Entries.Count >= ProgressLog.MaxPerMonth) return null;
+            if (!TryLoad(rowId, date.Year, date.Month, out var month)) return null;
+            if (month.Entries.Count >= EntryCap) return null;
             var entry = new ProgressEntry
             {
                 Id = Guid.NewGuid().ToString("N"),
@@ -449,11 +482,12 @@ public sealed class ProgressLogStore
             var previous = entry.Copy();
             if (fromYear == date.Year && fromMonth == date.Month)
             {
+                if (!TryLoad(rowId, fromYear, fromMonth, out var same)) return false;
                 entry.Date = date;
                 entry.Text = body;
                 entry.Status = ProgressStatuses.Normalize(status);
                 entry.Notes = notesText;
-                if (!SaveCore(rowId, fromYear, fromMonth, LoadCore(rowId, fromYear, fromMonth)))
+                if (!SaveCore(rowId, fromYear, fromMonth, same))
                 {
                     CopyOnto(previous, entry);
                     return false;
@@ -461,24 +495,31 @@ public sealed class ProgressLogStore
                 Invalidate(rowId);
                 return true;
             }
-            var dest = LoadCore(rowId, date.Year, date.Month);
-            if (dest.Entries.Count >= ProgressLog.MaxPerMonth) return false;
-            var source = LoadCore(rowId, fromYear, fromMonth);
-            source.Entries.Remove(entry);
-            entry.Date = date;
-            entry.Text = body;
-            entry.Status = ProgressStatuses.Normalize(status);
-            entry.Notes = notesText;
-            dest.Entries.Add(entry);
+            // Write the destination first. The source copy stays until that save has succeeded.
+            if (!TryLoad(rowId, date.Year, date.Month, out var dest)) return false;
+            if (dest.Entries.Any(e => e.Id == id)) return false;
+            if (dest.Entries.Count >= EntryCap) return false;
+            if (!TryLoad(rowId, fromYear, fromMonth, out var source)) return false;
+            var moved = entry.Copy();
+            moved.Date = date;
+            moved.Text = body;
+            moved.Status = ProgressStatuses.Normalize(status);
+            moved.Notes = notesText;
+            dest.Entries.Add(moved);
             if (!SaveCore(rowId, date.Year, date.Month, dest))
             {
-                dest.Entries.Remove(entry);
-                CopyOnto(previous, entry);
-                source.Entries.Add(entry);
+                dest.Entries.Remove(moved);
                 return false;
             }
+            source.Entries.Remove(entry);
             if (!SaveCore(rowId, fromYear, fromMonth, source))
-                AppLog.Write("progress", "moved " + id + " but the old month file could not be updated");
+            {
+                source.Entries.Add(entry);
+                dest.Entries.Remove(moved);
+                if (!SaveCore(rowId, date.Year, date.Month, dest))
+                    AppLog.Write("progress", "could not roll back " + id + " in " + date.ToString("yyyy-MM", CultureInfo.InvariantCulture) + "; load keeps the copy whose date matches its file");
+                return false;
+            }
             Invalidate(rowId);
             AppLog.Write("progress", "entry moved to " + date.ToString("yyyy-MM", CultureInfo.InvariantCulture));
             return true;
@@ -490,7 +531,7 @@ public sealed class ProgressLogStore
         lock (_gate)
         {
             if (!FindCore(rowId, id, out var y, out var m, out var entry)) return false;
-            var month = LoadCore(rowId, y, m);
+            if (!TryLoad(rowId, y, m, out var month)) return false;
             month.Entries.Remove(entry);
             if (!SaveCore(rowId, y, m, month))
             {
@@ -526,35 +567,58 @@ public sealed class ProgressLogStore
         || e.Notes.Contains(q, StringComparison.OrdinalIgnoreCase)
         || e.Status.Contains(q, StringComparison.OrdinalIgnoreCase)
         || ProgressStatuses.Label(e.Status).Contains(q, StringComparison.OrdinalIgnoreCase)
-        || e.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture).Contains(q, StringComparison.Ordinal);
+        || e.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture).Contains(q, StringComparison.Ordinal)
+        || (e.Date.Year + 543).ToString(CultureInfo.InvariantCulture).Contains(q, StringComparison.Ordinal);
 
     private List<ProgressEntry> All(string rowId)
     {
-        lock (_gate) return AllCore(rowId).Select(e => e.Copy()).ToList();
+        lock (_gate) return AllCore(rowId, out _).Select(e => e.Copy()).ToList();
     }
 
-    private List<ProgressEntry> AllCore(string rowId)
+    /// <summary>One copy of each entry. A copy whose date matches its file wins over one that does not.
+    /// If two copies both match (a move that could not be rolled back), the earlier date is kept.</summary>
+    private List<ProgressEntry> AllCore(string rowId, out bool complete)
     {
-        var list = new List<ProgressEntry>();
-        var seen = new HashSet<string>(StringComparer.Ordinal);
+        complete = true;
+        var best = new Dictionary<string, (ProgressEntry Entry, int Year, int Month)>(StringComparer.Ordinal);
         foreach (var (y, m) in ListFiles(rowId))
-            foreach (var e in LoadCore(rowId, y, m).Entries)
-                if (seen.Add(e.Id)) list.Add(e);
-        return list;
+        {
+            if (!TryLoad(rowId, y, m, out var month)) { complete = false; continue; }
+            foreach (var e in month.Entries)
+            {
+                var matches = e.Date.Year == y && e.Date.Month == m;
+                if (!best.TryGetValue(e.Id, out var cur))
+                {
+                    best[e.Id] = (e, y, m);
+                    continue;
+                }
+                var curMatches = cur.Entry.Date.Year == cur.Year && cur.Entry.Date.Month == cur.Month;
+                if (matches && !curMatches) best[e.Id] = (e, y, m);
+                else if (matches && curMatches && (e.Date < cur.Entry.Date || (e.Date == cur.Entry.Date && e.Added < cur.Entry.Added)))
+                    best[e.Id] = (e, y, m);
+            }
+        }
+        return best.Values.Select(v => v.Entry).ToList();
     }
 
     private bool FindCore(string rowId, string id, out int year, out int month, out ProgressEntry entry)
     {
         year = 0; month = 0; entry = null!;
         if (!ProgressLog.IsSafeRowId(rowId)) return false;
+        var chosen = false;
+        var chosenMatches = false;
         foreach (var (y, m) in ListFiles(rowId))
         {
-            var found = LoadCore(rowId, y, m).Entries.FirstOrDefault(e => e.Id == id);
+            if (!TryLoad(rowId, y, m, out var loaded)) continue;
+            var found = loaded.Entries.FirstOrDefault(e => e.Id == id);
             if (found == null) continue;
-            year = y; month = m; entry = found;
-            return true;
+            var matches = found.Date.Year == y && found.Date.Month == m;
+            if (!chosen || (matches && !chosenMatches) || (matches && chosenMatches && found.Date < entry.Date))
+            {
+                year = y; month = m; entry = found; chosen = true; chosenMatches = matches;
+            }
         }
-        return false;
+        return chosen;
     }
 
     private List<(int Year, int Month)> ListFiles(string rowId)
@@ -581,46 +645,84 @@ public sealed class ProgressLogStore
         return list;
     }
 
-    private ProgressMonth LoadCore(string rowId, int year, int month)
+    /// <summary>False when the file is there but could not be read or set aside. Callers must not write that month.</summary>
+    private bool TryLoad(string rowId, int year, int month, out ProgressMonth loaded)
     {
+        loaded = new ProgressMonth();
         var key = (rowId, year, month);
-        if (_files.TryGetValue(key, out var cached)) return cached;
-        var loaded = new ProgressMonth();
         var path = FilePath(rowId, year, month);
-        if (path != null && File.Exists(path))
+        if (_files.TryGetValue(key, out var slot) && Fresh(slot, path))
         {
-            try
-            {
-                var info = new FileInfo(path);
-                if (info.Length > ProgressLog.MaxFileBytes)
-                {
-                    Quarantine(path, "larger than " + ProgressLog.MaxFileBytes + " bytes");
-                }
-                else
-                {
-                    var issues = new List<string>();
-                    if (!ProgressLog.TryParse(File.ReadAllText(path), year, month, out var parsed, issues))
-                        Quarantine(path, issues.Count > 0 ? issues[0] : "could not read");
-                    else
-                    {
-                        loaded = parsed;
-                        if (issues.Count > 0)
-                            AppLog.Write("progress", Path.GetFileName(path) + ": " + string.Join("; ", issues));
-                    }
-                }
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
-            {
-                AppLog.Write("progress", "could not read " + Path.GetFileName(path) + " (" + ex.Message + ")");
-                if (ex is JsonException) Quarantine(path, ex.Message);
-            }
+            loaded = slot.Month;
+            return true;
         }
-        _files[key] = loaded;
-        Adopt(rowId, year, month, loaded);
-        return loaded;
+        if (path == null) return false;
+        if (!File.Exists(path))
+        {
+            Remember(key, loaded, path);
+            return true;
+        }
+        try
+        {
+            var info = new FileInfo(path);
+            if (info.Length > MaxBytes)
+            {
+                if (!Quarantine(path, "larger than " + MaxBytes + " bytes")) return false;
+                Remember(key, loaded, path);
+                return true;
+            }
+            var issues = new List<string>();
+            var text = ReadText != null ? ReadText(path) : File.ReadAllText(path);
+            if (!ProgressLog.TryParse(text, year, month, out var parsed, issues))
+            {
+                if (!Quarantine(path, issues.Count > 0 ? issues[0] : "could not read")) return false;
+                Remember(key, loaded, path);
+                return true;
+            }
+            if (issues.Count > 0)
+                AppLog.Write("progress", Path.GetFileName(path) + ": " + string.Join("; ", issues));
+            loaded = parsed;
+            Remember(key, loaded, path);
+            Adopt(rowId, year, month, loaded);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            AppLog.Write("progress", "could not read " + Path.GetFileName(path) + " (" + ex.Message + ")");
+            if (ex is JsonException && Quarantine(path, ex.Message))
+            {
+                loaded = new ProgressMonth();
+                Remember(key, loaded, path);
+                return true;
+            }
+            return false; // locked or still in place: do not cache an empty month
+        }
     }
 
-    /// <summary>An entry whose date is another month is moved into that month's file.</summary>
+    private static bool Fresh(Slot slot, string? path)
+    {
+        var exists = path != null && File.Exists(path);
+        if (slot.Missing) return !exists;
+        if (!exists || path == null) return false;
+        var info = new FileInfo(path);
+        return info.Length == slot.Length && info.LastWriteTimeUtc == slot.MtimeUtc;
+    }
+
+    private void Remember((string Row, int Year, int Month) key, ProgressMonth month, string path)
+    {
+        var exists = File.Exists(path);
+        var info = exists ? new FileInfo(path) : null;
+        _files[key] = new Slot
+        {
+            Month = month,
+            Missing = !exists,
+            Length = info?.Length ?? 0,
+            MtimeUtc = info?.LastWriteTimeUtc ?? default
+        };
+        _totals.Remove(key.Row);
+    }
+
+    /// <summary>An entry whose date is another month is written there first. It leaves this file only after that save works.</summary>
     private void Adopt(string rowId, int year, int month, ProgressMonth loaded)
     {
         var path = FilePath(rowId, year, month);
@@ -629,20 +731,47 @@ public sealed class ProgressLogStore
         {
             var foreign = loaded.Entries.Where(e => e.Date.Year != year || e.Date.Month != month).ToList();
             if (foreign.Count == 0) return;
-            foreach (var e in foreign) loaded.Entries.Remove(e);
-            SaveCore(rowId, year, month, loaded);
+            var drop = new List<ProgressEntry>();
+            var added = new List<ProgressEntry>();
             foreach (var e in foreign)
             {
-                var dest = LoadCore(rowId, e.Date.Year, e.Date.Month);
-                if (dest.Entries.Any(x => x.Id == e.Id)) continue;
-                if (dest.Entries.Count >= ProgressLog.MaxPerMonth)
+                if (!TryLoad(rowId, e.Date.Year, e.Date.Month, out var dest))
                 {
-                    AppLog.Write("progress", "could not move " + e.Id + " (month is full); left out of " + year + "-" + month.ToString("00", CultureInfo.InvariantCulture));
+                    AppLog.Write("progress", "could not read " + e.Date.ToString("yyyy-MM", CultureInfo.InvariantCulture) + "; left " + e.Id + " where it was");
+                    continue;
+                }
+                if (dest.Entries.Any(x => x.Id == e.Id))
+                {
+                    drop.Add(e); // already in the month of its date; do not write it again
+                    continue;
+                }
+                if (dest.Entries.Count >= EntryCap)
+                {
+                    AppLog.Write("progress", "could not move " + e.Id + " (month is full); left it in " + year + "-" + month.ToString("00", CultureInfo.InvariantCulture));
                     continue;
                 }
                 dest.Entries.Add(e);
-                SaveCore(rowId, e.Date.Year, e.Date.Month, dest);
-                AppLog.Write("progress", "moved entry dated " + e.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " into its month file");
+                if (!SaveCore(rowId, e.Date.Year, e.Date.Month, dest))
+                {
+                    dest.Entries.Remove(e);
+                    AppLog.Write("progress", "could not write " + e.Date.ToString("yyyy-MM", CultureInfo.InvariantCulture) + "; left " + e.Id + " where it was");
+                    continue;
+                }
+                added.Add(e);
+                drop.Add(e);
+            }
+            if (drop.Count == 0) return;
+            foreach (var e in drop) loaded.Entries.Remove(e);
+            if (SaveCore(rowId, year, month, loaded)) return;
+            foreach (var e in drop) loaded.Entries.Add(e);
+            foreach (var e in added)
+            {
+                if (!TryLoad(rowId, e.Date.Year, e.Date.Month, out var dest)) continue;
+                var copy = dest.Entries.FirstOrDefault(x => x.Id == e.Id);
+                if (copy == null) continue;
+                dest.Entries.Remove(copy);
+                if (!SaveCore(rowId, e.Date.Year, e.Date.Month, dest))
+                    AppLog.Write("progress", "could not roll back " + e.Id + "; load keeps the copy whose date matches its file");
             }
         }
         finally { _adopting.Remove(path); }
@@ -650,6 +779,11 @@ public sealed class ProgressLogStore
 
     private bool SaveCore(string rowId, int year, int month, ProgressMonth data)
     {
+        if (FailSaveCountdown > 0 && --FailSaveCountdown == 0)
+        {
+            AppLog.Write("progress", "save refused");
+            return false;
+        }
         var path = FilePath(rowId, year, month);
         if (path == null) return false;
         try
@@ -660,27 +794,52 @@ public sealed class ProgressLogStore
                 var dir = Path.GetDirectoryName(path);
                 if (dir != null && Directory.Exists(dir) && !Directory.EnumerateFileSystemEntries(dir).Any())
                     Directory.Delete(dir);
-                _files[(rowId, year, month)] = data;
+                Remember((rowId, year, month), data, path);
                 return true;
             }
+            var json = ProgressLog.MonthJson(data);
+            if (Encoding.UTF8.GetByteCount(json) > MaxBytes)
+            {
+                AppLog.Write("progress", "not written: " + year + "-" + month.ToString("00", CultureInfo.InvariantCulture) + " would exceed " + MaxBytes + " bytes");
+                return false;
+            }
+            if (data.Skipped > 0 && File.Exists(path) && !BackupSkipped(path)) return false;
             var tmp = path + ".tmp";
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllText(tmp, ProgressLog.MonthJson(data));
+            File.WriteAllText(tmp, json);
             if (File.Exists(path))
             {
-                try { File.Replace(tmp, path, null); _files[(rowId, year, month)] = data; return true; }
+                try { File.Replace(tmp, path, null); data.Skipped = 0; Remember((rowId, year, month), data, path); return true; }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or PlatformNotSupportedException)
                 {
                     AppLog.Write("progress", "File.Replace failed (" + ex.Message + ") → move");
                 }
             }
             File.Move(tmp, path, overwrite: true);
-            _files[(rowId, year, month)] = data;
+            data.Skipped = 0;
+            Remember((rowId, year, month), data, path);
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             AppLog.Write("progress", "could not write " + year + "-" + month.ToString("00", CultureInfo.InvariantCulture) + " (" + ex.Message + ")");
+            return false;
+        }
+    }
+
+    private static bool BackupSkipped(string path)
+    {
+        var bak = path + ".bak";
+        if (File.Exists(bak)) bak = path + ".bak-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+        try
+        {
+            File.Copy(path, bak, overwrite: false);
+            AppLog.Write("progress", "kept skipped entries aside as " + Path.GetFileName(bak));
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            AppLog.Write("progress", "could not back up " + Path.GetFileName(path) + " before dropping unreadable entries (" + ex.Message + ")");
             return false;
         }
     }
@@ -703,13 +862,27 @@ public sealed class ProgressLogStore
         return Path.Combine(dir, year.ToString("0000", CultureInfo.InvariantCulture) + "-" + month.ToString("00", CultureInfo.InvariantCulture) + ".json");
     }
 
-    private static void Quarantine(string path, string why)
+    /// <summary>False when the original file is still in place. The caller must not overwrite it.</summary>
+    private bool Quarantine(string path, string why)
     {
+        if (FailQuarantine)
+        {
+            AppLog.Write("progress", why + "; could not set the file aside, left in place");
+            return false;
+        }
         var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
         var bad = path + ".bad-" + stamp;
         for (var i = 1; File.Exists(bad); i++) bad = path + ".bad-" + stamp + "-" + i;
-        try { File.Move(path, bad); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { bad = path; AppLog.Write("progress", "could not set aside the file (" + ex.Message + ")"); }
-        AppLog.Write("progress", why + "; kept as " + Path.GetFileName(bad));
+        try
+        {
+            File.Move(path, bad);
+            AppLog.Write("progress", why + "; kept as " + Path.GetFileName(bad));
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            AppLog.Write("progress", why + "; could not set the file aside (" + ex.Message + "), left in place");
+            return false;
+        }
     }
 }
