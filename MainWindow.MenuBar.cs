@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Media;
 
 namespace TableNote;
 
@@ -335,11 +336,28 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>
+    /// The submenu popup is capped (FlyoutThemeMaxWidth, 456). A long one-line header is clipped there.
+    /// A wrapping note, narrower than that cap, shows the whole sentence.
+    /// </summary>
+    private static MenuItem YearHintItem()
+    {
+        var text = new TextBlock
+        {
+            Name = "YearFormatHint",
+            Text = Localizer.T("year.hint"),
+            TextWrapping = TextWrapping.Wrap,
+            TextTrimming = TextTrimming.None,
+            MaxWidth = 280,
+            FontSize = 12
+        };
+        return new MenuItem { Name = "YearFormatHintItem", Header = text, IsEnabled = false };
+    }
+
     private void FillYearMenu()
     {
         _yearMenu.Items.Clear();
-        var hint = new MenuItem { Header = Localizer.T("year.hint"), IsEnabled = false };
-        _yearMenu.Items.Add(hint);
+        _yearMenu.Items.Add(YearHintItem());
         _yearMenu.Items.Add(new Separator());
         foreach (var code in new[] { YearFormats.Auto, YearFormats.Be, YearFormats.Ce })
         {

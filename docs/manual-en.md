@@ -1,4 +1,4 @@
-# TableNote User Guide 2.10.0
+# TableNote User Guide 2.10.1
 
 TableNote is a spreadsheet-style task list, similar to Excel, that reminds you when a task is due and can remind you in advance.
 

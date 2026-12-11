@@ -997,7 +997,7 @@
   "year.auto": "Auto (follow language)",
   "year.be": "Buddhist Era (B.E.)",
   "year.ce": "Christian Era (C.E.)",
-  "year.hint": "Changes the year you see and the year in exported files only. note.json and logs stay Christian Era (yyyy-MM-dd).",
+  "year.hint": "Display and export only — note.json and logs stay C.E.",
   "date.remind_at_due": "\"{0}\" will be reminded again at the due time {1}",
   "date.placeholder": "Date",
   "date.set_due": "Due date set to {0}",
