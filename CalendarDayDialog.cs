@@ -55,13 +55,11 @@ public sealed class CalendarDayDialog : Window
     private readonly StackPanel _ghostBox;
     private readonly Button _add, _existing, _remove, _goto, _clear, _prevDay, _nextDay, _close;
     private readonly TextBlock _moveLabel = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 6, 0) };
-    private readonly CalendarDatePicker _moveTo = new()
+    private readonly CalendarDatePicker _moveTo = YearDatePicker.Prepare(new CalendarDatePicker
     {
-        SelectedDateFormat = CalendarDatePickerFormat.Custom,
-        CustomDateFormatString = "dd/MM/yyyy", // CE, day/month like the rest of the table
         Width = 150,
         VerticalAlignment = VerticalAlignment.Center
-    };
+    });
     private readonly Dictionary<string, Border> _labels = new(StringComparer.Ordinal);
     private readonly Dictionary<(string Row, string Column), Control> _editors = new();
     private List<CalendarItem> _rows = [];

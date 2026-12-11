@@ -4,6 +4,36 @@
 
 Notes for every published release. Downloads are on the [Releases](https://github.com/sevesghost/TableNote/releases) page.
 
+## v2.10.0 (11 December 2026)
+
+ภาษาไทย
+
+TableNote 2.10.0 เพิ่ม **รูปแบบปี** ให้เลือกได้ว่าจะเห็นและส่งออกเป็น พ.ศ. หรือ ค.ศ.
+
+ใหม่: **มุมมอง → รูปแบบปี** (ข้างภาษา) มีสามค่า จำไว้ใน `settings.json` ที่ฟิลด์ `yearFormat`
+- `auto` ตามภาษาของหน้าต่าง: ไทยเป็น พ.ศ. (2569) อังกฤษเป็น ค.ศ. (2026)
+- `be` เป็น พ.ศ. เสมอ
+- `ce` เป็น ค.ศ. เสมอ
+เปลี่ยนเฉพาะที่แสดงและไฟล์ที่ส่งออก: บันทึกความคืบหน้า (หัวเดือน หัววัน ช่องวันที่ สรุป) กำหนดส่งในตารางและปฏิทิน หน้าต่างนับวัน และ `.csv` `.xlsx` `.txt` ทั้งตารางและบันทึกความคืบหน้า พิมพ์วันได้ทั้ง พ.ศ. และ ค.ศ.
+ไฟล์ภายในไม่เปลี่ยน: `note.json` และ `logs/<รหัสแถว>/yyyy-MM.json` (ชื่อไฟล์และฟิลด์ `"date"` / `"added"`) ยังเป็น ค.ศ. รูปแบบ `yyyy-MM-dd` เสมอ การเรียงและเปิดบนเครื่องอื่นจึงไม่พัง
+ส่งออกยังเป็นข้อความ `yyyy-MM-dd` หรือ `yyyy-MM-dd HH:mm` ไม่ใช่ `dd/MM/yyyy` และไม่ใช่เลขลำดับของ Excel ค่าเริ่มต้น (`auto` + ภาษาอังกฤษ) ยังเป็น ค.ศ. เหมือนเดิม จะเป็น พ.ศ. เมื่อเลือก `be` หรือเมื่อ `auto` ขณะภาษาเป็นไทย
+ค้นหาในบันทึกความคืบหน้าเพิ่ม `2569-12`, `11/12/2569` และ `11 ธ.ค.` นอกจาก `2569` และ `2026-12`
+รุ่นนี้มีทุกอย่างของ 2.9.0 ด้วย `note.json` ยังเป็นรุ่น 6
+
+English
+
+TableNote 2.10.0 adds a **Year format** choice for what you see and what you export: Buddhist Era or Christian Era.
+
+New: **View → Year format** (next to Language). Three values, kept in `settings.json` as `yearFormat`.
+- `auto` follows the UI language: Thai shows the Buddhist year (2569), English the Christian year (2026).
+- `be` is always Buddhist Era.
+- `ce` is always Christian Era.
+This changes display and exported files only: the progress log (month heading, day headers, the date box, the summary), the due date in the table and the calendar, the days-counter pop-up, and `.csv` / `.xlsx` / `.txt` for the table and the progress log. Typed dates still accept both eras.
+Internal files do not change. `note.json` and `logs/<row id>/yyyy-MM.json` (the file name and the `"date"` / `"added"` fields) stay Christian Era `yyyy-MM-dd`, so sorting and opening the file on another computer stay the same.
+Export is still text `yyyy-MM-dd` or `yyyy-MM-dd HH:mm`, never `dd/MM/yyyy` and never an Excel serial. The default (`auto` with English) stays the Christian year, as before. It becomes the Buddhist year when you choose `be`, or when `auto` is on and the language is Thai.
+Progress-log search also finds `2569-12`, `11/12/2569` and `11 ธ.ค.`, as well as `2569` and `2026-12`.
+This version also has everything of 2.9.0. `note.json` stays version 6.
+
 ## v2.9.0 (11 December 2026)
 
 ภาษาไทย

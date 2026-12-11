@@ -1,4 +1,4 @@
-# TableNote User Guide 2.9.0
+# TableNote User Guide 2.10.0
 
 TableNote is a spreadsheet-style task list, similar to Excel, that reminds you when a task is due and can remind you in advance.
 
@@ -10,7 +10,7 @@ TableNote is a spreadsheet-style task list, similar to Excel, that reminds you w
 2. Click any cell and start typing. TableNote **saves automatically** about 1.5 seconds after you stop typing, so you never need to save by hand.
 3. Only one TableNote window can be open at a time. If you launch it again, the existing window is used.
 4. While you edit the table, TableNote has an icon on the taskbar and a **TableNote** icon in the system tray in the corner of the screen. In wallpaper mode (section 8) only the tray icon remains.
-5. The toolbar has one row of everyday buttons: **+ Row**, **− Row**, **+ Column**, **Colors**, **Hide done rows**, **Sort by due**, **A−** / **100%** / **A+**, **Export** and **Wallpaper**. The status bar at the bottom right has the zoom slider (see section 12). Everything else is in the menu bar: **File** (copy, export, export image, print, set as wallpaper), **Table** (colours, rows, columns, sort, add alert box), **Column**, **Row**, **View** (hide done, sort, zoom, language, and **System**: always on top, lock position, launch at sign-in, mute reminders) and **Help** (help, change log).
+5. The toolbar has one row of everyday buttons: **+ Row**, **− Row**, **+ Column**, **Colors**, **Hide done rows**, **Sort by due**, **A−** / **100%** / **A+**, **Export** and **Wallpaper**. The status bar at the bottom right has the zoom slider (see section 12). Everything else is in the menu bar: **File** (copy, export, export image, print, set as wallpaper), **Table** (colours, rows, columns, sort, add alert box), **Column**, **Row**, **View** (hide done, sort, zoom, language, year format, and **System**: always on top, lock position, launch at sign-in, mute reminders) and **Help** (help, change log).
 
 > **Reminders work only while TableNote is running**
 >
@@ -314,7 +314,7 @@ Yes: use **Export** and choose .txt, .csv or .xlsx (see section 13). You can als
 - The language you choose is saved in `settings.json`, next to `note.json`, so TableNote remembers it next time. Switching the language doesn't change `note.json`.
 - Changing the language changes only the interface text. Your table data, statuses and repeat settings don't change: statuses and repeat settings are stored as codes and only their labels are translated (see section 2). Text you typed yourself, including column headers you renamed, stays as you typed it.
 - If `settings.json` is damaged or missing, TableNote goes back to English.
-- Both languages show and save years in the Western calendar (CE, for example 2026). You can still type a Thai Buddhist-calendar year in the Due column: any year from 2400 up is treated as Buddhist and 543 is subtracted (for example, 2569 becomes 2026), in either language.
+- **View → Year format** chooses the year you see and the year in exported files. **Auto** follows the language (Thai shows the Buddhist year, English the Christian year). **Buddhist Era** and **Christian Era** force that year. A line in the menu says this changes display and exported files only: `note.json` and `logs/<row id>/yyyy-MM.json` stay Christian Era (`yyyy-MM-dd`), so sorting and another computer stay the same. You can still type either year in Due: a year from 2400 up is treated as Buddhist and 543 is subtracted (2569 becomes 2026) before it is saved.
 
 ## 12. Resizing the display (zoom)
 
@@ -341,7 +341,7 @@ Click **Export** on the toolbar and choose a format:
 - Status labels and repeat settings in the exported file follow the language currently selected, for example `Done` and `Weekly` in English, or `เสร็จแล้ว` and `ทุกสัปดาห์` in Thai. A status you typed yourself is exported as typed.
 - An empty status is exported as `Not started` in English or `ยังไม่เริ่ม` in Thai, the same as it appears on screen.
 - When **Hide done** is ticked, only the rows you can see are exported. To export the done tasks too, tick **Include completed tasks** in the export window.
-- Due dates are written as text in the format `yyyy-MM-dd`, or `yyyy-MM-dd HH:mm` when the task has a time, with a Western (CE) year.
+- Due dates are written as text in the format `yyyy-MM-dd`, or `yyyy-MM-dd HH:mm` when the task has a time. The year follows **View → Year format**. The default (Auto, English) is the Christian year. It is the Buddhist year when you choose Buddhist Era, or when Auto is on and the language is Thai. It is never `dd/MM/yyyy` and never an Excel serial. `note.json` stays Christian Era.
 - The first row of the file is the column headers, followed by your rows in the order shown on screen.
 - The suggested file name is `TableNote-YYYY-MM-DD`. You choose the folder in the save dialog. The default format in the dialog is Excel (.xlsx). **Export…** in the tray menu opens the editor first (in wallpaper mode, your own wallpaper comes back).
 

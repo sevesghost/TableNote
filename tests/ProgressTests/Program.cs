@@ -286,6 +286,10 @@ Ok(seen.Month(bug, 2021, 6).Any(e => e.Text == "synced from outside"), "a file c
 
 Ok(new ProgressLogStore(note).Search(bug, "2569").Any(e => e.Date.Year == 2026), "search matches a Buddhist year");
 Ok(!new ProgressLogStore(note).Search(bug, "2400").Any(), "a Buddhist year that is not on an entry does not match");
+Ok(new ProgressLogStore(note).Search(row, "2569-12").Any(e => e.Date == new DateOnly(2026, 12, 10)), "search matches 2569-12");
+Ok(new ProgressLogStore(note).Search(row, "10/12/2569").Any(e => e.Date == new DateOnly(2026, 12, 10)), "search matches 10/12/2569");
+Ok(new ProgressLogStore(note).Search(row, "10 ธ.ค.").Any(e => e.Date == new DateOnly(2026, 12, 10)), "search matches a Thai short date");
+Ok(new ProgressLogStore(note).Search(row, "2026-12").Any(e => e.Date.Year == 2026 && e.Date.Month == 12), "search matches 2026-12");
 
 var textDoc = NoteDocument.CreateDefault();
 var textEntry = new ProgressEntry { Id = "t", Date = new DateOnly(2026, 5, 5), Text = "-5", Status = ProgressStatuses.Continue, Notes = "-5", Added = clock };

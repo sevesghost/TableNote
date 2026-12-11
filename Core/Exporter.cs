@@ -31,7 +31,8 @@ public sealed record ExportColumns(int Status, int Due)
 /// <summary>
 /// Export to .csv (UTF-8 BOM, RFC 4180), .txt (tab-separated, UTF-8 BOM) or .xlsx (hand-written OpenXML).
 /// Formula safety: .xlsx never contains &lt;f&gt; (text = inline strings; only plain decimals are numbers);
-/// Dates: yyyy-MM-dd [HH:mm] CE text. .csv/.txt prefix ' to values starting with = + - @ TAB CR LF unless the whole value is a plain number.
+/// Dates: yyyy-MM-dd [HH:mm] text (never an Excel serial, never dd/MM/yyyy). The year follows <see cref="YearFormats"/>:
+/// Christian Era unless the setting is Buddhist Era, or Auto while the UI language is Thai. Default Auto + English stays CE.
 /// Pure function of its inputs — safe to call off the UI thread.
 /// </summary>
 public static class Exporter
@@ -79,11 +80,14 @@ public static class Exporter
         _ => ExportFormat.Txt
     };
 
-    /// <summary>Due date as CE text yyyy-MM-dd [HH:mm] (decision D9: never a Buddhist year, never an Excel serial date).</summary>
+    /// <summary>
+    /// Due date as text <c>yyyy-MM-dd</c> [HH:mm], never an Excel serial and never <c>dd/MM/yyyy</c>.
+    /// The year is Christian Era unless <see cref="YearFormats"/> resolves to Buddhist Era
+    /// (explicit <c>be</c>, or <c>auto</c> while the UI language is Thai). The default is <c>auto</c> with English,
+    /// so this stays a Christian year — the WestDateExport checks depend on that.
+    /// </summary>
     public static string ExportDate(string raw, DateTime d) =>
-        DueDates.HasTime(raw) || d.TimeOfDay != TimeSpan.Zero
-            ? d.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)
-            : d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        YearFormats.FormatIso(d, DueDates.HasTime(raw) || d.TimeOfDay != TimeSpan.Zero);
 
     /// <summary>Display form of raw rows (what Export writes). Public for tests.</summary>
     public static (IReadOnlyList<string> Headers, IReadOnlyList<TaskRow> Rows) Present(IReadOnlyList<TaskRow> rows, IReadOnlyList<string> headers, ExportColumns cols)

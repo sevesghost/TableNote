@@ -122,8 +122,8 @@ public static class DaysCounter
     public static string CellText(NoteDocument doc, int row, int column, DateTime now) =>
         CellText(ForCell(doc, row, column, now), doc.GetCell(row, column));
 
-    public static string Date(DateTime d) => d.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
-    public static string DateTimeText(DateTime d) => d.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
+    public static string Date(DateTime d) => YearFormats.FormatDay(d);
+    public static string DateTimeText(DateTime d) => YearFormats.FormatDayTime(d);
 
     public static string Ago(DateTime then, DateTime now)
     {

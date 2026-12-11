@@ -420,7 +420,7 @@ public static partial class ViewImage
         else if (!DueDates.TryParse(raw, out var due)) text = raw.Trim() + " ⚠";
         else
         {
-            text = due.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+            text = YearFormats.FormatDay(due);
             if (DueDates.HasTime(raw)) text += " " + DueDates.FormatTime(due);
         }
         if (repeat.Length > 0) text = text.Length == 0 ? repeat : text + " · " + repeat;

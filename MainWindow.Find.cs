@@ -166,7 +166,13 @@ public partial class MainWindow
         if (column == doc.StatusColumnIndex())
             return raw + "\n" + TaskStatuses.Label(TaskStatuses.DisplayCode(raw));
         if (column == doc.DueColumnIndex() && DueDates.TryParse(raw, out var due))
-            return raw + "\n" + due.ToString("dd/MM/yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        {
+            var be = due.Year + YearFormats.BuddhistOffset;
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            string Day(int y) => due.ToString("dd'/'MM'/'", inv) + y.ToString("0000", inv) + " " + due.ToString("HH:mm", inv);
+            string Iso(int y) => y.ToString("0000", inv) + due.ToString("-MM-dd HH:mm", inv);
+            return raw + "\n" + Day(due.Year) + "\n" + Day(be) + "\n" + Iso(due.Year) + "\n" + Iso(be);
+        }
         if (DaysCounter.IsDaysColumn(doc, column))
             return raw + "\n" + DaysCounter.CellText(doc, row, column, DateTime.Now);
         if (ProgressLog.IsColumn(doc, column))

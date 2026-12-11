@@ -20,13 +20,11 @@ public sealed class CalendarPlaceDialog : Window
 
     private readonly CalendarModel _model;
     private readonly List<(UnplacedRow Row, CheckBox Box)> _rows = [];
-    private readonly CalendarDatePicker _date = new()
+    private readonly CalendarDatePicker _date = YearDatePicker.Prepare(new CalendarDatePicker
     {
-        SelectedDateFormat = CalendarDatePickerFormat.Custom,
-        CustomDateFormatString = "dd/MM/yyyy", // CE, day/month like the rest of the table
         Width = 150,
         VerticalAlignment = VerticalAlignment.Center
-    };
+    });
     private readonly TextBox _time = new() { Width = 80, MinHeight = 30, VerticalContentAlignment = VerticalAlignment.Center, HorizontalContentAlignment = HorizontalAlignment.Center };
     private readonly CheckBox _useFound = new() { VerticalAlignment = VerticalAlignment.Center };
     private readonly Button _go;

@@ -2,9 +2,9 @@ namespace TableNote;
 
 public static class AppInfo
 {
-    public const string Version = "2.9.0";
+    public const string Version = "2.10.0";
     public const string ConfirmedCommit = "rewrite-" + Version;
-    public const string BuildNote = "วันบิลด์: 11 ธันวาคม 2026 (เวลาไทย UTC+7) — บันทึกความคืบหน้าเป็นไฟล์รายเดือน";
+    public const string BuildNote = "วันบิลด์: 11 ธันวาคม 2026 (เวลาไทย UTC+7) — รูปแบบปี พ.ศ. หรือ ค.ศ.";
 
     public static string HelpText => Localizer.Current == "th" ? HelpTextTh : HelpTextEn;
     public static string LogText => Localizer.Current == "th" ? LogTextTh : LogTextEn;
@@ -176,9 +176,10 @@ Ctrl+mouse wheel :: the same as Ctrl + / Ctrl −
 A− 100% A+ on the toolbar :: the same as − / + / 100% on the status bar
 The whole table scales together (text, row heights, column widths, padding, borders), so the layout keeps its shape. The menu, toolbar and status bar stay the same size.
 View → Language :: switch the language (kept in settings.json)
+View → Year format :: Auto follows the language (Thai shows the Buddhist year, English the Christian year), or always Buddhist Era, or always Christian Era. This changes what you see and exported files only. note.json and logs/<row id>/yyyy-MM.json stay Christian Era (yyyy-MM-dd), so sorting and another computer stay the same.
 
 # Export, print and pictures
-Export button :: .xlsx (Excel) / .csv (UTF-8) / .txt (tab-separated); status and repeat as words; dates as yyyy-MM-dd
+Export button :: .xlsx (Excel) / .csv (UTF-8) / .txt (tab-separated); status and repeat as words; dates as yyyy-MM-dd in the year format (Christian Era unless you choose Buddhist Era, or Auto while the language is Thai)
 File → Export image / Print :: a PNG / JPEG picture of the table, or print it as it looks
 When done rows are hidden, you can choose to include them.
 
@@ -186,7 +187,7 @@ When done rows are hidden, you can choose to include them.
 Windows :: %APPDATA%\TableNote\note.json
 Linux :: ~/.local/share/TableNote/note.json
 TableNote saves by itself about 1.5 seconds after you stop typing.
-settings.json :: language, zoom, sound and the calendar's settings, next to note.json
+settings.json :: language, year format, zoom, sound and the calendar's settings, next to note.json
 layers.json and images/ :: the note layers, pictures and pictures in cells, next to note.json
 tablenote.log :: what the program did; 2 files, at most 512 KB in all
 Backups :: older formats as note.v2.bak, note.v3.bak, note.v4.bak …; broken files as note.json*.bak (the newest 5)
@@ -359,9 +360,10 @@ Ctrl+ล้อเมาส์ :: เหมือน Ctrl + / Ctrl −
 ปุ่ม A− 100% A+ บนแถบเครื่องมือ :: เหมือนปุ่ม − / + / 100% บนแถบสถานะ
 ตารางทั้งตารางขยายพร้อมกัน (ตัวอักษร ความสูงแถว ความกว้างคอลัมน์ ช่องว่าง เส้นขอบ) สัดส่วนจึงไม่เปลี่ยน เมนู แถบเครื่องมือ และแถบสถานะขนาดเท่าเดิม
 มุมมอง → ภาษา :: สลับภาษา (จำไว้ใน settings.json)
+มุมมอง → รูปแบบปี :: อัตโนมัติตามภาษา (ไทยเป็น พ.ศ. อังกฤษเป็น ค.ศ.) หรือเป็น พ.ศ. เสมอ หรือเป็น ค.ศ. เสมอ เปลี่ยนเฉพาะที่แสดงและไฟล์ที่ส่งออก note.json กับ logs/<รหัสแถว>/yyyy-MM.json ยังเป็น ค.ศ. (yyyy-MM-dd) การเรียงและเครื่องอื่นจึงไม่พัง
 
 # ส่งออก พิมพ์ และภาพ
-ปุ่ม ส่งออก :: .xlsx (Excel) / .csv (UTF-8) / .txt (คั่นด้วยแท็บ) สถานะและทำซ้ำเป็นคำตามภาษา วันที่เป็น yyyy-MM-dd
+ปุ่ม ส่งออก :: .xlsx (Excel) / .csv (UTF-8) / .txt (คั่นด้วยแท็บ) สถานะและทำซ้ำเป็นคำตามภาษา วันที่เป็น yyyy-MM-dd ตามรูปแบบปี (ค.ศ. จนกว่าจะเลือก พ.ศ. หรืออัตโนมัติขณะภาษาเป็นไทย)
 ไฟล์ → ส่งออกภาพ / พิมพ์ :: ภาพ PNG / JPEG ของตาราง หรือสั่งพิมพ์ตามที่เห็น
 ถ้าซ่อนงานเสร็จอยู่ จะถามว่าจะรวมแถวที่ซ่อนหรือไม่
 
@@ -369,7 +371,7 @@ Ctrl+ล้อเมาส์ :: เหมือน Ctrl + / Ctrl −
 Windows :: %APPDATA%\TableNote\note.json
 Linux :: ~/.local/share/TableNote/note.json
 บันทึกอัตโนมัติหลังหยุดพิมพ์ประมาณ 1.5 วินาที
-settings.json :: ภาษา ขนาด เสียง และค่าของปฏิทิน อยู่ข้าง note.json
+settings.json :: ภาษา รูปแบบปี ขนาด เสียง และค่าของปฏิทิน อยู่ข้าง note.json
 layers.json และ images/ :: เลเยอร์โน้ต รูปภาพ และภาพในช่อง อยู่ข้าง note.json
 tablenote.log :: บันทึกการทำงานของโปรแกรม เก็บ 2 ไฟล์ รวมไม่เกิน 512 KB
 ไฟล์สำรอง :: รูปแบบเก่าเป็น note.v2.bak, note.v3.bak, note.v4.bak … ไฟล์เสียเก็บเป็น note.json*.bak ล่าสุด 5 ไฟล์
@@ -378,6 +380,9 @@ tablenote.log :: บันทึกการทำงานของโปรแ
 
     public static string LogTextEn { get; } =
 @"TableNote " + Version + @" — built 11 Dec 2026 (Bangkok time, UTC+7)
+
+11 Dec 2026 — 2.10.0
+New: View → Year format (saved in settings.json as yearFormat: auto, be or ce). Auto follows the language: Thai shows the Buddhist year (2569), English the Christian year (2026). Buddhist Era and Christian Era force that year. It changes what you see — the progress log, the due date, the days counter, the calendar — and .csv, .xlsx and .txt exports. note.json and logs/<row id>/yyyy-MM.json stay Christian Era (yyyy-MM-dd), so sorting and another computer stay the same. You can still type either year. Progress-log search also finds 2569-12, 11/12/2569 and 11 ธ.ค., as well as 2569 and 2026-12. Export stays a Christian year unless you choose Buddhist Era, or Auto while the language is Thai. The shape is still yyyy-MM-dd text, never an Excel serial.
 
 11 Dec 2026 — 2.9.0
 New: a progress log column (Table → Add progress log column, or Column settings → Progress log). The cell shows a short summary, for example ""📝 12 · latest 10 Dec"". Click it (or press Space) for a pop-up in the same colours as the days counter: a one-line box (Enter adds today's entry), then the entries newest first, grouped under the day, with light stripes. Columns: the date (change it and the entry moves into that month's file), the day since the row's start date when the table has a days counter, what was done, a status (Continue / Waiting / Blocked / Done) and notes, which stay hidden until they have text. ‹ › moves by month; in Thai the heading is the Buddhist year, for example ธ.ค. 2569. The list offers only months that have entries. A past month is faded until you click Edit. Search looks through every month. Export writes the month on screen as .csv or .xlsx. Each row keeps one JSON file per month in logs/<row id>/ next to note.json (TABLENOTE_DATA is respected). A file that can't be read is set aside and logged; TableNote stays open. Deleting a row keeps its logs. note.json stays version 6: the new column type is ""progress"". An older build still opens the file and leaves the logs folder alone. Saving the file in 2.8.0 rewrites the column type to text, because 2.8.0 does not keep a type it does not know. The monthly files stay.
@@ -464,6 +469,9 @@ Popup left open no longer says 'missed'; wrong field types no longer wipe the ta
 @"ตารางโน้ต
 รุ่นที่แสดง: " + Version + @"
 " + BuildNote + @"
+
+11 ธ.ค. 2026 — 2.10.0
+ใหม่: มุมมอง → รูปแบบปี จำไว้ใน settings.json (yearFormat: auto, be หรือ ce) อัตโนมัติตามภาษา: ไทยแสดง พ.ศ. (2569) อังกฤษแสดง ค.ศ. (2026) เลือก พ.ศ. หรือ ค.ศ. ได้ตลอด เปลี่ยนเฉพาะที่แสดง — บันทึกความคืบหน้า กำหนดส่ง นับวัน ปฏิทิน — และไฟล์ .csv .xlsx .txt note.json กับ logs/<รหัสแถว>/yyyy-MM.json ยังเป็น ค.ศ. (yyyy-MM-dd) การเรียงและเครื่องอื่นจึงไม่พัง พิมพ์ได้ทั้งสองแบบ ค้นบันทึกความคืบหน้าได้ด้วย 2569-12, 11/12/2569 และ 11 ธ.ค. รวมถึง 2569 และ 2026-12 ส่งออกเป็น ค.ศ. จนกว่าจะเลือก พ.ศ. หรืออัตโนมัติขณะภาษาเป็นไทย รูปแบบยังเป็นข้อความ yyyy-MM-dd ไม่ใช่เลขลำดับของ Excel
 
 11 ธ.ค. 2026 — 2.9.0
 ใหม่: คอลัมน์บันทึกความคืบหน้า (ตาราง → เพิ่มคอลัมน์บันทึกความคืบหน้า หรือ ตั้งค่าคอลัมน์ → บันทึกความคืบหน้า) ช่องแสดงสรุปสั้น ๆ เช่น ""📝 12 · ล่าสุด 10 ธ.ค."" คลิก (หรือกด Space) เพื่อเปิดหน้าต่างสีเดียวกับหน้าต่างนับวัน: ช่องบรรทัดเดียว (Enter เพิ่มรายการของวันนี้) แล้วรายการใหม่สุดอยู่บน จัดกลุ่มตามวัน มีแถบสีสลับบาง ๆ คอลัมน์: วันที่ (แก้แล้วรายการย้ายไปไฟล์ของเดือนนั้น) วันที่นับจากวันเริ่มถ้าตารางมีคอลัมน์นับวัน สิ่งที่ทำ สถานะ (ทำต่อ / รอ / ติดขัด / เสร็จ) และหมายเหตุซึ่งซ่อนไว้จนกว่าจะมีข้อความ ‹ › เลื่อนเดือน ภาษาไทยแสดงปี พ.ศ. เช่น ธ.ค. 2569 รายการเดือนมีเฉพาะเดือนที่มีรายการ เดือนที่ผ่านมาจะจางจนกว่าจะกด แก้ไข ค้นหาได้ทุกเดือน ส่งออกเดือนที่เปิดอยู่เป็น .csv หรือ .xlsx แต่ละแถวเก็บไฟล์ JSON เดือนละไฟล์ที่ logs/<รหัสแถว>/ ข้าง note.json (เคารพ TABLENOTE_DATA) ไฟล์ที่อ่านไม่ได้จะถูกเก็บแยกและบันทึกลง log โปรแกรมไม่ปิด ลบแถวแล้วไฟล์บันทึกยังอยู่ note.json ยังเป็นรุ่น 6: ชนิดคอลัมน์ใหม่คือ ""progress"" รุ่นเก่าเปิดไฟล์ได้และไม่แตะโฟลเดอร์ logs ถ้ารุ่น 2.8.0 บันทึกไฟล์ จะเปลี่ยนชนิดคอลัมน์เป็น text เพราะรุ่นนั้นไม่เก็บชนิดที่ยังไม่รู้จัก ไฟล์รายเดือนยังอยู่

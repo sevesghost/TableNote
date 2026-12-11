@@ -155,6 +155,8 @@ public static class Localizer
 public sealed class AppSettings
 {
     public string Language { get; set; } = "en";
+    /// <summary>2.10.0: <c>auto</c> (Thai shows พ.ศ., otherwise ค.ศ.), <c>be</c>, or <c>ce</c>. Display and export only.</summary>
+    public string YearFormat { get; set; } = YearFormats.Auto;
     public int Scale { get; set; } = 100;
     /// <summary>The "table is on the wallpaper" tip was shown once (written only when true).</summary>
     public bool WallpaperTipShown { get; set; }
@@ -196,6 +198,8 @@ public sealed class AppSettings
                     var l = prop.Value.GetString()?.Trim().ToLowerInvariant();
                     s.Language = l != null && Localizer.IsSupported(l) ? l : Localizer.Fallback; // v2.4.2: any embedded language
                 }
+                else if (prop.NameEquals("yearFormat") && prop.Value.ValueKind == System.Text.Json.JsonValueKind.String)
+                    s.YearFormat = YearFormats.Normalize(prop.Value.GetString());
                 else if ((prop.NameEquals("uiScale") || prop.NameEquals("scale")) && prop.Value.ValueKind == System.Text.Json.JsonValueKind.Number && prop.Value.TryGetInt32(out var sc))
                     s.Scale = ClampScale(sc); // outside 10–400 / not a whole number → 100; 85 is kept (Z7, 2.8.0)
                 else if (prop.NameEquals("wallpaperTipShown") && prop.Value.ValueKind == System.Text.Json.JsonValueKind.True)
@@ -252,7 +256,8 @@ public sealed class AppSettings
             };
             if (CalendarOps.NormalizeWeekStart(CalendarWeekStart) == 1) calendar += ",\n  \"calendarWeekStart\": 1";
             if (CalendarHideDone) calendar += ",\n  \"calendarHideDone\": true";
-            File.WriteAllText(tmp, $"{{\n  \"language\": \"{Language}\",\n  \"uiScale\": {Scale}{tip}{sound}{volume}{activity}{calendar}\n}}\n");
+            var year = YearFormats.Normalize(YearFormat);
+            File.WriteAllText(tmp, $"{{\n  \"language\": \"{Language}\",\n  \"uiScale\": {Scale},\n  \"yearFormat\": \"{year}\"{tip}{sound}{volume}{activity}{calendar}\n}}\n");
             File.Move(tmp, p, overwrite: true);
         }
         catch (Exception ex) { AppLog.Write("settings", "save failed: " + ex.Message); }

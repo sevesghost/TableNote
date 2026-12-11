@@ -79,6 +79,7 @@ public partial class MainWindow : Window
         // UI language + zoom live in settings.json (never note.json). Missing/bad → English, 100 %.
         _settings = AppSettings.Load(_path);
         _zoomPersisted = _settings.Scale;
+        YearFormats.Set(_settings.YearFormat);
         Localizer.SetLanguage(_settings.Language);
         ApplySoundSettings(); // 2.6.0: reminder sound and volume
         // Before anything can write a new side copy: keep an earlier run's note.unsaved.json under its own name.
@@ -953,6 +954,20 @@ public partial class MainWindow : Window
         _settings.Save(_path);
     }
 
+    private void SetYearFormat(string code)
+    {
+        var next = (code ?? "").Trim().ToLowerInvariant();
+        if (next == YearFormats.Current || !YearFormats.Set(next)) return;
+        _settings.YearFormat = YearFormats.Current;
+        _settings.Save(_path);
+        CommitFocusedEdit();
+        ApplyMenuBarTexts();
+        Rebuild();
+        if (_trayReady) _trayReady = TryCreateTray();
+        StatusText.Text = Localizer.T("year.hint");
+        ScheduleWallpaperRefresh();
+    }
+
     private void ApplyLanguage()
     {
         // Keep a cell being typed in: commit it first (normal edit), then re-render labels.
@@ -1634,17 +1649,15 @@ public partial class MainWindow : Window
         var current = _session.Doc.GetCell(row, column);
         var hasDate = DueDates.TryParse(current, out var parsed);
 
-        var datePicker = new CalendarDatePicker
+        var datePicker = YearDatePicker.Prepare(new CalendarDatePicker
         {
             SelectedDate = hasDate ? parsed.Date : null,
             Width = 140,
-            // Thai users read day/month/year (the default en-US culture showed MM/dd)
-            SelectedDateFormat = CalendarDatePickerFormat.Custom,
-            CustomDateFormatString = "dd/MM/yyyy",
+            // Day/month. The year on screen follows Year format; the cell stays Christian Era.
             FontFamily = AppFonts.Thai,
             IsEnabled = _view == ViewMode.Edit,
             PlaceholderText = Localizer.T("date.placeholder")
-        };
+        });
         var timeBox = new TextBox
         {
             // No due (or date-only due) → leave empty so the "HH:mm" placeholder shows; never invent 09:00.
@@ -1776,7 +1789,7 @@ public partial class MainWindow : Window
             CommitDue(next, true);
             Dispatcher.UIThread.Post(() => RefreshRow(row));
             FlushSave();
-            StatusText.Text = Localizer.T("date.set_due", DueDates.Format(next));
+            StatusText.Text = Localizer.T("date.set_due", YearFormats.FormatIso(next, true));
             e.Handled = true;
         };
 
@@ -2323,6 +2336,23 @@ public partial class MainWindow : Window
                 langMenu.Items.Add(item);
             }
             var lang = new NativeMenuItem(Localizer.T("tray.language")) { Menu = langMenu };
+            var yearMenu = new NativeMenu();
+            yearMenu.Items.Add(new NativeMenuItem(Localizer.T("year.hint")) { IsEnabled = false });
+            yearMenu.Items.Add(new NativeMenuItemSeparator());
+            foreach (var code in new[] { YearFormats.Auto, YearFormats.Be, YearFormats.Ce })
+            {
+                var c = code;
+                var item = new NativeMenuItem(c switch
+                {
+                    YearFormats.Be => Localizer.T("year.be"),
+                    YearFormats.Ce => Localizer.T("year.ce"),
+                    _ => Localizer.T("year.auto")
+                })
+                { ToggleType = MenuItemToggleType.Radio, IsChecked = YearFormats.Current == c };
+                item.Click += (_, _) => SetYearFormat(c);
+                yearMenu.Items.Add(item);
+            }
+            var year = new NativeMenuItem(Localizer.T("menu.year_format")) { Menu = yearMenu };
             var zin = new NativeMenuItem(Localizer.T("tray.zoom_in"));
             zin.Click += (_, _) => ZoomIn();
             var zout = new NativeMenuItem(Localizer.T("tray.zoom_out"));
@@ -2334,7 +2364,7 @@ public partial class MainWindow : Window
             var quit = new NativeMenuItem(Localizer.T("tray.quit"));
             quit.Click += (_, _) => QuitApp();
             var menu = new NativeMenu();
-            foreach (var item in new NativeMenuItemBase[] { edit, calendar, help, log, export, new NativeMenuItemSeparator(), lang, zin, zout, zreset, new NativeMenuItemSeparator(), center, quit })
+            foreach (var item in new NativeMenuItemBase[] { edit, calendar, help, log, export, new NativeMenuItemSeparator(), lang, year, zin, zout, zreset, new NativeMenuItemSeparator(), center, quit })
                 menu.Items.Add(item);
             if (_tray != null) { _tray.Menu = menu; _tray.ToolTipText = TrayTip(); return true; }
             _tray = new TrayIcon { ToolTipText = TrayTip(), Menu = menu, IsVisible = true };

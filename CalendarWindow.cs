@@ -118,13 +118,11 @@ public sealed class CalendarWindow : Window
     private readonly Button _addDue;
     private readonly WrapPanel _noticeBox = new() { IsVisible = false, Margin = new Thickness(0, 0, 0, 6) };
     private readonly Button _place;
-    private readonly CalendarDatePicker _jump = new()
+    private readonly CalendarDatePicker _jump = YearDatePicker.Prepare(new CalendarDatePicker
     {
-        SelectedDateFormat = CalendarDatePickerFormat.Custom,
-        CustomDateFormatString = "dd/MM/yyyy",
         Width = 132,
         VerticalAlignment = VerticalAlignment.Center
-    };
+    });
     private readonly TextBlock _hint = new() { TextWrapping = TextWrapping.Wrap, FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
     private readonly Grid _days = new();
     private readonly Dictionary<DateTime, Border> _cells = new();
@@ -213,10 +211,12 @@ public sealed class CalendarWindow : Window
 
         model.Changed += OnModelChanged;
         Localizer.LanguageChanged += OnLanguageChanged;
+        YearFormats.Changed += OnLanguageChanged;
         Closed += (_, _) =>
         {
             model.Changed -= OnModelChanged;
             Localizer.LanguageChanged -= OnLanguageChanged;
+            YearFormats.Changed -= OnLanguageChanged;
         };
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
         ApplyTexts();
