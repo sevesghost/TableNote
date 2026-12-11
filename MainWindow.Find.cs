@@ -169,6 +169,8 @@ public partial class MainWindow
             return raw + "\n" + due.ToString("dd/MM/yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture);
         if (DaysCounter.IsDaysColumn(doc, column))
             return raw + "\n" + DaysCounter.CellText(doc, row, column, DateTime.Now);
+        if (ProgressLog.IsColumn(doc, column))
+            return _progress.SearchText(doc.RowIdAt(row), DateTime.Now);
         return raw;
     }
 }

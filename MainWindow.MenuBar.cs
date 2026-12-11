@@ -45,6 +45,7 @@ public partial class MainWindow
     private MenuItem _cellImageItem = null!; // 2.6.1.1: Table → Picture in the selected cell…
     private MenuItem _inkLayersMenu = null!; // 2.6.1.1: View → Note layers
     private MenuItem _addDaysItem = null!; // 2.6.0: Table → Add days counter column
+    private MenuItem _addProgressItem = null!; // 2.9.0: Table → Add progress log column
     private MenuItem _findItem = null!; // 2.6.0: Table → Find… (Ctrl+F)
     private MenuItem _selectAllItem = null!; // 2.6.0: Table → Select all (Ctrl+A)
     private MenuItem _hideDoneItem = null!;
@@ -122,6 +123,7 @@ public partial class MainWindow
         _sketchItem = Act("menu.sketch", () => SetDrawMode(!_inkOn));
         _cellImageItem = Act("menu.cell_image", () => { MenuCell(out var r, out var c); if (r >= 0) _ = PickCellImageAsync(r, c); });
         _addDaysItem = Act("menu.add_days", () => _ = RunStructureAsync(() => SnapshotStep(Localizer.T("menu.add_days"), AddDaysColumnAsync)));
+        _addProgressItem = Act("menu.add_progress", () => _ = RunStructureAsync(() => SnapshotStep(Localizer.T("menu.add_progress"), AddProgressColumnAsync)));
         _spotAddDueItem = new MenuItem { Tag = "spot:add-alert-date" };
         _spotAddDueItem.Click += async (_, _) =>
             await RunStructureAsync(() => SnapshotStep(Localizer.T("undo.add_column"), () => AddSystemColumnAsync(ColumnRoles.Due)));
@@ -151,6 +153,7 @@ public partial class MainWindow
         _tableMenu.Items.Add(_spotAddDueItem);
         _tableMenu.Items.Add(_spotAddStatusItem);
         _tableMenu.Items.Add(_addDaysItem);
+        _tableMenu.Items.Add(_addProgressItem);
         _tableMenu.SubmenuOpened += (_, _) =>
         {
             var edit = _view == ViewMode.Edit && !_busy;
@@ -173,6 +176,7 @@ public partial class MainWindow
             MenuCell(out var imgRow, out _);
             _cellImageItem.IsEnabled = _view == ViewMode.Edit && imgRow >= 0;
             _addDaysItem.IsEnabled = edit && _session.Doc.Columns.Count < NoteDocument.MaxUserColumns;
+            _addProgressItem.IsEnabled = edit && _session.Doc.Columns.Count < NoteDocument.MaxUserColumns;
             ApplySpecialColumnSpots();
         };
 
@@ -364,9 +368,11 @@ public partial class MainWindow
         _inkLayersMenu.Header = Localizer.T("menu.ink_layers");
         ToolTip.SetTip(_inkLayersMenu, Localizer.T("tip.ink_layers"));
         _addDaysItem.Header = Localizer.T("menu.add_days");
+        _addProgressItem.Header = Localizer.T("menu.add_progress");
         _findItem.Header = Localizer.T("menu.find");
         _selectAllItem.Header = Localizer.T("menu.select_all");
         ToolTip.SetTip(_addDaysItem, Localizer.T("tip.add_days"));
+        ToolTip.SetTip(_addProgressItem, Localizer.T("tip.add_progress"));
         _viewSortItem.Header = Localizer.T("toolbar.sort_due");
         _systemPinItem.Header = Localizer.T("menu.wallpaper");
         ToolTip.SetTip(_systemPinItem, Localizer.T("tip.wallpaper"));

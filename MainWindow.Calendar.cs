@@ -160,7 +160,12 @@ public partial class MainWindow
         CanShow = () => CalendarOps.CanShow(_session.Doc),
         Columns = CalendarColumns,
         Cell = (rowId, columnId) => CalendarCell(rowId, columnId, out var r, out var c) ? _session.Doc.GetCell(r, c) : "",
-        Show = (rowId, columnId) => CalendarCell(rowId, columnId, out var r, out var c) ? DaysCounter.CellText(_session.Doc, r, c, DateTime.Now) : "",
+        Show = (rowId, columnId) =>
+        {
+            if (!CalendarCell(rowId, columnId, out var r, out var c)) return "";
+            if (ProgressLog.IsColumn(_session.Doc, c)) return _progress.Summary(rowId, DateTime.Now);
+            return DaysCounter.CellText(_session.Doc, r, c, DateTime.Now);
+        },
         SetCell = CalendarSetCell,
         TypeCell = CalendarTypeCell,
         AddRow = CalendarAddRow,

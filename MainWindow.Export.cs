@@ -32,7 +32,8 @@ public partial class MainWindow
             CellColors = paints.CellColors,
             CellTextColors = paints.CellTextColors,
             HeaderColors = paints.HeaderColors,
-            RowNumberColors = paints.RowNumberColors
+            RowNumberColors = paints.RowNumberColors,
+            ProgressText = ProgressSummary
         };
     }
 

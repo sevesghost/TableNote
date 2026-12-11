@@ -22,8 +22,11 @@ public static class ColumnTypes
     /// <summary>2.6.0: the cell holds the day the work came in (yyyy-MM-dd) and shows the days since then;
     /// clicking it opens the row's history (<see cref="DaysCounter"/>, <see cref="RowHistoryOps"/>).</summary>
     public const string Days = "days";
+    /// <summary>2.9.0: the cell shows a short summary; the entries live in monthly files
+    /// (<see cref="ProgressLogStore"/>), not in the cell. Older builds read this type as text.</summary>
+    public const string Progress = "progress";
 
-    public static readonly string[] All = [Text, Number, Choice, Check, Days];
+    public static readonly string[] All = [Text, Number, Choice, Check, Days, Progress];
 
     public static string Normalize(string? type)
     {

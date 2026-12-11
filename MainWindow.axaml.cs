@@ -74,6 +74,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         _path = NoteStore.DefaultPath();
+        _progress = new ProgressLogStore(_path);
         UiWatchdog.Start(); // logs to tablenote.log when the UI thread stalls > 2 s
         // UI language + zoom live in settings.json (never note.json). Missing/bad → English, 100 %.
         _settings = AppSettings.Load(_path);
@@ -629,18 +630,41 @@ public partial class MainWindow : Window
 
     private async Task DeleteRowAsync()
     {
+        var doc = _session.Doc;
+        var row = _session.TargetRow();
+        var rowId = row >= 0 && row < doc.Rows.Count ? doc.RowIdAt(row) : "";
+        var logs = rowId.Length > 0 && _progress.Has(rowId);
+        // An empty row that still has a progress log asks first. The files are kept either way.
+        if (logs && row >= 0 && !DeletePlanner.ForRow(doc, row).NeedsConfirm)
+        {
+            _busy = true;
+            try
+            {
+                if (!await _confirm.ConfirmAsync(Localizer.T("plog.delete_empty_keep")))
+                {
+                    StatusText.Text = Localizer.T("delete.canceled");
+                    return;
+                }
+            }
+            finally { _busy = false; }
+        }
         _busy = true;
         try
         {
             RowDeleteAction? undoDel = null;
             // Capture undo AFTER the confirm dialog, from the row actually removed (re-found by row id),
             // so inserts/deletes/edits made while the dialog was open can't desync the undo step.
-            var r = await _session.DeleteRowAsync(_confirm.ConfirmAsync,
+            var r = await _session.DeleteRowAsync(async msg =>
+                {
+                    if (logs) msg += "\n\n" + Localizer.T("plog.kept");
+                    return await _confirm.ConfirmAsync(msg);
+                },
                 at => undoDel = RowDeleteAction.Capture(_session.Doc, at));
             if (!r.Changed) { if (!string.IsNullOrEmpty(r.Status)) StatusText.Text = r.Status; }
             else
             {
                 if (undoDel != null) _undo.Push(undoDel);
+                if (rowId.Length > 0) _progress.OnRowDeleted(rowId);
                 Rebuild(); FlushSave();
             }
         }
@@ -1222,7 +1246,7 @@ public partial class MainWindow : Window
         });
         var path = file?.TryGetLocalPath();
         if (string.IsNullOrEmpty(path)) return; // cancelled → no file, note.json untouched
-        var (headers, rows) = Exporter.FromDocument(_session.Doc, respectHideDone: !includeHidden);
+        var (headers, rows) = Exporter.FromDocument(_session.Doc, respectHideDone: !includeHidden, ProgressCell);
         var cols = new ExportColumns(_session.Doc.StatusColumnIndex(), _session.Doc.DueColumnIndex());
         var format = Exporter.FormatForPath(path);
         _exporting = true;
@@ -1510,7 +1534,7 @@ public partial class MainWindow : Window
                       MakeTextBox(_session.Doc.GetCell(row, column), false, row, column, bg);
 
         PaintDataCell(control, row, column);
-        if (control is not TextBox && control.Tag as string != "days") AttachTypedCell(control, row, column); // 2.6.0
+        if (control is not TextBox && control.Tag as string is not ("days" or "progress")) AttachTypedCell(control, row, column); // 2.6.0 / 2.9.0
 
         var statusCol = _session.Doc.StatusColumnIndex();
         if (statusCol >= 0 && TaskStatuses.IsDone(_session.Doc.GetCell(row, statusCol)))

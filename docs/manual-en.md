@@ -1,4 +1,4 @@
-# TableNote User Guide 2.6.0
+# TableNote User Guide 2.9.0
 
 TableNote is a spreadsheet-style task list, similar to Excel, that reminds you when a task is due and can remind you in advance.
 
@@ -352,7 +352,7 @@ Click **Export** on the toolbar and choose a format:
 - Drag the **⋮⋮** grip on the left of a column header to move that column, or right-click the header and choose Move left / right / to first / to last, or press **Alt+Shift+←** / **Alt+Shift+→**.
 - Right-click the header and choose **Delete this column…** to remove it. TableNote always asks for confirmation. The Due column cannot be deleted.
 - Right-click the header and choose **Column settings…** to change the name, width, and type:
-  - **Text** (default), **Number**, **Choice** (a drop-down; type one option per line), **Check** (✓), or **Days counter**.
+  - **Text** (default), **Number**, **Choice** (a drop-down; type one option per line), **Check** (✓), **Days counter**, or **Progress log**.
   - Changing the type does not change the text already in the cells. (An empty column that becomes a days counter starts counting today in the rows that are not done.)
   - Status and Due columns can only change name and width.
 
@@ -363,6 +363,12 @@ Click **Export** on the toolbar and choose a format:
 - Below that is the row's history, newest first: status changes, edits of the row, and progress notes, each with its date, time and the day since the start ("141 days after the start"). Type a note such as "called the client, documents come Friday" and press **Enter** (or **Add note**). To change a note, click **Edit** next to it (or double-click the note), change the text and press **Enter** or **Save**; **Esc** or **Cancel** puts the old text back. The note keeps the date and time it was written and shows when it was edited ("Edited 21/11/2026 08:05"). If you edit another note, add a note or close the pop-up while a note is open, the change you typed is kept. To delete a note, click **✕**, then **Delete?**.
 - History starts on the day the table gets a days column. Changes to one cell within 10 minutes count as one entry, and typing a new row's first values is not listed (its status changes are). Undoing an edit with Ctrl+Z is listed as another change; notes are not part of Ctrl+Z.
 - Exports and Copy give the start date (`yyyy-MM-dd`). Image export, print and the wallpaper show the days.
+
+**Progress log (2.9.0)**
+- **Table → Add progress log column** adds a "Progress" column just before the status column. **Column settings… → Progress log** does the same for a column you already have. The cell shows a short summary, for example "📝 12 · latest 10 Dec". Click it, or press **Space**, to open the log.
+- The pop-up matches the days counter. Type what was done in the box at the top and press **Enter** to add today's entry. Entries are newest first, the date is shown once per day, with a thin week line and light stripes. Columns: the day since the row's start (from the days counter; blank if there is none), what was done, a coloured status (**Continue** / **Waiting** / **Blocked** / **Done**) and notes, which stay hidden until they have text. **Edit** (or a double-click) changes the date, the text and the notes; changing the date moves the entry into that month's file. **✕** then **Delete?** removes an entry.
+- **‹ ›** moves by month. The list shows only months that have entries, with the count. A past month is faded until you click **Edit**. **Search all months** looks through every month. **CSV** and **Excel** export the month in the heading.
+- Files are `logs/<row id>/2026-12.json` next to `note.json`. Deleting a row keeps them (the question says so). They are not undone with Ctrl+Z. Image export, print and the wallpaper show the same summary as the cell.
 
 **Rows**
 - Drag the **row number** to move the row, or right-click it and choose Move up / down / to top / to bottom, or press **Alt+Shift+↑** / **Alt+Shift+↓**. When **Hide done** is on, these moves skip hidden rows.

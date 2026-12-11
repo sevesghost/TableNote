@@ -368,7 +368,7 @@ public static partial class ViewImage
             var c = columns[i];
             var raw = doc.GetCell(row, c);
             var type = TypeOf(doc, c);
-            var text = CellText(doc, row, c, raw, id, statusCol, dueCol, type, now);
+            var text = CellText(doc, row, c, raw, id, statusCol, dueCol, type, now, options);
             if (options.CellDetails != null && options.CellDetails.TryGetValue((row, c), out var lines) && lines != null)
             {
                 var extra = string.Join("\n", lines.Where(s => !string.IsNullOrEmpty(s)));
@@ -400,11 +400,12 @@ public static partial class ViewImage
         };
     }
 
-    private static string CellText(NoteDocument doc, int row, int column, string raw, string rowId, int statusCol, int dueCol, string type, DateTime now)
+    private static string CellText(NoteDocument doc, int row, int column, string raw, string rowId, int statusCol, int dueCol, string type, DateTime now, ViewImageOptions options)
     {
         if (column == statusCol) return TaskStatuses.Label(TaskStatuses.DisplayCode(raw));
         if (column == dueCol) return DueText(doc, raw, rowId);
         if (type == ColumnTypes.Days) return DaysCounter.CellText(doc, row, column, now); // 2.6.0: "150 days", not the start date
+        if (type == ColumnTypes.Progress) return options.ProgressText?.Invoke(doc, row, column) ?? ""; // 2.9.0: "📝 12 · latest 10 Dec"
         if (type == ColumnTypes.Check)
             return ColumnSettingsOps.IsChecked(raw) ? ColumnSettingsOps.CheckedValue : (string.IsNullOrWhiteSpace(raw) ? "" : raw);
         return raw;
@@ -569,6 +570,8 @@ public sealed class ViewImageOptions
     public IReadOnlyDictionary<(int Row, int Column), string?>? CellColors { get; init; }
     /// <summary>Extra lines under a cell (detail popup text, once that feature passes it in).</summary>
     public IReadOnlyDictionary<(int Row, int Column), IReadOnlyList<string>>? CellDetails { get; init; }
+    /// <summary>2.9.0: text of a progress-log cell (the summary). Null leaves the cell blank.</summary>
+    public Func<NoteDocument, int, int, string?>? ProgressText { get; init; }
 }
 
 public sealed class ViewImagePlan

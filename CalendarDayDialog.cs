@@ -222,7 +222,7 @@ public sealed class CalendarDayDialog : Window
         {
             sb.Append('\n').Append(i.RowId).Append(i.Row).Append(i.Due.ToString("o")).Append(i.HasTime).Append(i.Status).Append(i.Done).Append(i.Overdue)
               .Append(i.Today).Append(i.Repeat).Append(string.Join(",", i.Advance)).Append(i.Color);
-            foreach (var c in data.Columns) sb.Append('\u0002').Append(c.Kind == ColumnTypes.Days ? _model.Show(i.RowId, c.Id) : _model.Cell(i.RowId, c.Id));
+            foreach (var c in data.Columns) sb.Append('\u0002').Append(c.Kind is ColumnTypes.Days or ColumnTypes.Progress ? _model.Show(i.RowId, c.Id) : _model.Cell(i.RowId, c.Id));
         }
         foreach (var g in data.Ghosts) sb.Append("\ng").Append(g.RowId).Append(g.Due.ToString("o")).Append(g.Title);
         return sb.ToString();
@@ -433,6 +433,7 @@ public sealed class CalendarDayDialog : Window
                 return new Border { Background = bg, BorderBrush = CalendarWindow.GridLine, BorderThickness = new Thickness(1), MinHeight = 32, Child = check };
             }
             case ColumnTypes.Days:
+            case ColumnTypes.Progress:
             {
                 var days = new Border
                 {
@@ -443,7 +444,7 @@ public sealed class CalendarDayDialog : Window
                     Padding = new Thickness(6, 4),
                     Child = new TextBlock { Text = _model.Show(item.RowId, column.Id), VerticalAlignment = VerticalAlignment.Center, Foreground = CalendarWindow.SoftFg }
                 };
-                ToolTip.SetTip(days, Localizer.T("calendar.days_tip"));
+                ToolTip.SetTip(days, Localizer.T(column.Kind == ColumnTypes.Progress ? "plog.cell_tip" : "calendar.days_tip"));
                 _editors[(item.RowId, column.Id)] = days;
                 return days;
             }

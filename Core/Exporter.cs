@@ -46,7 +46,7 @@ public static class Exporter
     /// due → yyyy-MM-dd, or yyyy-MM-dd HH:mm when the task has a time, when readable; a trailing Repeat column is added when any row repeats.
     /// Written to a temp file first, then moved over <paramref name="path"/>.
     /// </summary>
-    public static void Export(IReadOnlyList<TaskRow> rows, IReadOnlyList<string> headers, string path, ExportFormat format, ExportColumns? columns = null)
+    public static void Export(IReadOnlyList<TaskRow> rows, IReadOnlyList<string> headers, string path, ExportFormat format, ExportColumns? columns = null, IReadOnlyCollection<int>? textColumns = null)
     {
         ArgumentNullException.ThrowIfNull(rows);
         ArgumentNullException.ThrowIfNull(headers);
@@ -60,7 +60,7 @@ public static class Exporter
                 {
                     case ExportFormat.Csv: WriteDelimited(fs, rows, headers, ',', CsvField); break;
                     case ExportFormat.Txt: WriteDelimited(fs, rows, headers, '\t', TxtField); break;
-                    case ExportFormat.Xlsx: WriteXlsx(fs, rows, headers); break;
+                    case ExportFormat.Xlsx: WriteXlsx(fs, rows, headers, textColumns); break;
                     default: throw new ArgumentOutOfRangeException(nameof(format));
                 }
             }
@@ -125,7 +125,7 @@ public static class Exporter
     /// RAW rows from a document for <see cref="Export"/>: all columns, all rows except trailing blank ones, hide-done respected,
     /// each row with its recurrence code.
     /// </summary>
-    public static (List<string> Headers, List<TaskRow> Rows) FromDocument(NoteDocument doc, bool respectHideDone = true)
+    public static (List<string> Headers, List<TaskRow> Rows) FromDocument(NoteDocument doc, bool respectHideDone = true, Func<int, int, string?>? display = null)
     {
         var headers = doc.Columns.ToList();
         var statusCol = doc.StatusColumnIndex();
@@ -136,7 +136,7 @@ public static class Exporter
             if (respectHideDone && doc.HideDone && statusCol >= 0 && TaskStatuses.IsDone(doc.GetCell(r, statusCol))) continue;
             var cells = new string[headers.Count];
             for (var c = 0; c < headers.Count; c++)
-                cells[c] = doc.GetCell(r, c);
+                cells[c] = display?.Invoke(r, c) ?? doc.GetCell(r, c);
             rows.Add(new TaskRow(cells, doc.Recurrence.TryGetValue(doc.RowIdAt(r), out var rec) ? rec : null));
             docRows.Add(r);
         }
@@ -225,7 +225,7 @@ public static class Exporter
         return s;
     }
 
-    private static void WriteXlsx(Stream s, IReadOnlyList<TaskRow> rows, IReadOnlyList<string> headers)
+    private static void WriteXlsx(Stream s, IReadOnlyList<TaskRow> rows, IReadOnlyList<string> headers, IReadOnlyCollection<int>? textColumns = null)
     {
         using var zip = new ZipArchive(s, ZipArchiveMode.Create, leaveOpen: true);
         void Entry(string name, string content)
@@ -293,7 +293,7 @@ public static class Exporter
                 if (v.Length == 0) continue;
                 var refName = ColName(c) + r;
                 var s = style != 0 ? $" s=\"{style}\"" : (v.Contains('\n') ? " s=\"2\"" : "");
-                if (style == 0 && IsXlsxNumber(v))
+                if (style == 0 && (textColumns == null || !textColumns.Contains(c)) && IsXlsxNumber(v))
                     w.Write($"<c r=\"{refName}\"{s}><v>{v}</v></c>");
                 else
                     w.Write($"<c r=\"{refName}\"{s} t=\"inlineStr\"><is><t xml:space=\"preserve\">{Xml(v)}</t></is></c>");
