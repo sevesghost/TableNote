@@ -85,14 +85,14 @@ public readonly record struct DueTask(int RowIndex, string RowId, string Title, 
 
     public string WhenLabel(DateTime now)
     {
-        var missed = Late ? Localizer.T("when.missed", DueDates.Format(FireTime)) : "";
+        var missed = Late ? Localizer.T("when.missed", YearFormats.FormatIso(FireTime, true)) : "";
         if (Offset > 0)
         {
-            if (now >= Due) return Localizer.T("when.advance_past", DueDates.Format(Due)) + missed;
+            if (now >= Due) return Localizer.T("when.advance_past", YearFormats.FormatIso(Due, true)) + missed;
             // Live countdown: real time left (equals the configured offset at fire time).
-            return Localizer.T("when.advance", Remaining(Due - now), DueDates.Format(Due)) + missed;
+            return Localizer.T("when.advance", Remaining(Due - now), YearFormats.FormatIso(Due, true)) + missed;
         }
-        return Late ? Localizer.T("when.due_late") + missed : Localizer.T("when.due", DueDates.Format(Due));
+        return Late ? Localizer.T("when.due_late") + missed : Localizer.T("when.due", YearFormats.FormatIso(Due, true));
     }
 
     /// <summary>Real time left, rounded up to the minute, in the UI language (e.g. "1 hour 5 minutes").</summary>

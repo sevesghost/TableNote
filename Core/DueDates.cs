@@ -37,11 +37,17 @@ public static class DueDates
         return CultureInfo.ReadOnly(c);
     }
 
-    public static string Format(DateTime local) =>
-        local.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+    public static string Format(DateTime local)
+    {
+        local = NormalizeBuddhistYear(local);
+        return local.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+    }
 
-    public static string FormatDate(DateTime local) =>
-        local.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    public static string FormatDate(DateTime local)
+    {
+        local = NormalizeBuddhistYear(local);
+        return local.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    }
 
     /// <summary>True when the stored due text includes a time-of-day (e.g. "09:00").</summary>
     public static bool HasTime(string? text) => !string.IsNullOrWhiteSpace(text) && text.Contains(':');

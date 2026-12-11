@@ -145,13 +145,14 @@ Ok("commands that left the toolbar are still in the menu bar",
     menuBar.Contains("\"menu.wallpaper\"", StringComparison.Ordinal) &&
     menuBar.Contains("\"menu.add_alert\"", StringComparison.Ordinal) &&
     menuBar.Contains("FillLanguageMenu", StringComparison.Ordinal) &&
+    menuBar.Contains("FillYearMenu", StringComparison.Ordinal) &&
     menuBar.Contains("\"tray.help\"", StringComparison.Ordinal) && menuBar.Contains("\"tray.log\"", StringComparison.Ordinal));
 Ok("file format version is untouched", Read("Core/NoteDocument.cs").Contains("public const int CurrentVersion = 6;", StringComparison.Ordinal));
 
 var menuKeys = new[]
 {
     "menu.file", "menu.table", "menu.column", "menu.row", "menu.view", "menu.help",
-    "menu.system", "menu.language",
+    "menu.system", "menu.language", "menu.year_format",
     "menu.wallpaper", "menu.add_alert",
     "menu.spot.add_due", "menu.spot.add_status", "menu.spot.pending"
 };

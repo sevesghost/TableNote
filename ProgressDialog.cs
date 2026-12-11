@@ -200,6 +200,19 @@ public sealed class ProgressDialog : Window
 
         Opened += (_, _) => _quick.Focus();
         Closing += (_, e) => { if (!KeepEdit()) e.Cancel = true; };
+        YearFormats.Changed += OnYearFormat;
+        Localizer.LanguageChanged += OnYearFormat;
+        Closed += (_, _) =>
+        {
+            YearFormats.Changed -= OnYearFormat;
+            Localizer.LanguageChanged -= OnYearFormat;
+        };
+        Render();
+    }
+
+    private void OnYearFormat()
+    {
+        if (_syncing) return;
         Render();
     }
 
@@ -316,7 +329,7 @@ public sealed class ProgressDialog : Window
                 });
             _list.Children.Add(new TextBlock
             {
-                Text = CalendarOps.ShortDate(g.Date.ToDateTime(TimeOnly.MinValue)),
+                Text = ProgressLog.DayHeading(g.Date),
                 FontWeight = FontWeight.SemiBold, FontSize = 13, Margin = new Thickness(0, 6, 0, 2)
             });
             foreach (var e in g.Entries)
@@ -410,13 +423,11 @@ public sealed class ProgressDialog : Window
 
     private Control Editor(ProgressEntry entry)
     {
-        var picker = new CalendarDatePicker
+        var picker = YearDatePicker.Prepare(new CalendarDatePicker
         {
-            SelectedDateFormat = CalendarDatePickerFormat.Custom,
-            CustomDateFormatString = "dd/MM/yyyy",
             SelectedDate = _editDate ?? entry.Date.ToDateTime(TimeOnly.MinValue),
             Width = 150
-        };
+        });
         _editPicker = picker;
         var box = new TextBox
         {
@@ -613,7 +624,7 @@ public sealed class ProgressDialog : Window
     {
         if (_editTextBox != null) _editText = _editTextBox.Text;
         if (_editNotesBox != null) _editNotes = _editNotesBox.Text;
-        if (_editPicker?.SelectedDate is { } d) _editDate = d.Date;
+        if (_editPicker?.SelectedDate is { } d) _editDate = DueDates.NormalizeBuddhistYear(d).Date;
     }
 
     private ProgressEntry? Find(string id)

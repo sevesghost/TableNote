@@ -175,23 +175,23 @@ static class CoreTests
         RowHistoryOps.AddNote(p, pid, "โทรตามแล้ว ลูกค้าจะส่งเอกสารวันศุกร์", new DateTime(2026, 10, 20, 14, 30, 0));
         var info = DaysCounter.Describe(p, 0, 4, now);
         ok(info.Headline == "ค้างมา 150 วัน", "headline: open for 150 days", info.Headline);
-        ok(info.Range == "ตั้งแต่ 01/06/2026 ถึงวันนี้ 29/10/2026", "range line", info.Range);
-        ok(info.StatusLine == "สถานะ: กำลังทำ ตั้งแต่ 01/07/2026 10:02 (120 วันที่แล้ว)", "status line with since", info.StatusLine ?? "");
-        ok(info.LastUpdateLine == "อัปเดตล่าสุด: 20/10/2026 14:30 (9 วันที่แล้ว)", "last update line", info.LastUpdateLine);
+        ok(info.Range == "ตั้งแต่ 01/06/2569 ถึงวันนี้ 29/10/2569", "range line uses the Buddhist year when Auto follows Thai", info.Range);
+        ok(info.StatusLine == "สถานะ: กำลังทำ ตั้งแต่ 01/07/2569 10:02 (120 วันที่แล้ว)", "status line with since", info.StatusLine ?? "");
+        ok(info.LastUpdateLine == "อัปเดตล่าสุด: 20/10/2569 14:30 (9 วันที่แล้ว)", "last update line", info.LastUpdateLine);
         ok(info.Timeline.Count == 2 && info.Timeline[0].IsNote && info.Timeline[0].Body == "โทรตามแล้ว ลูกค้าจะส่งเอกสารวันศุกร์"
-           && info.Timeline[0].Offset == "หลังรับงาน 141 วัน" && info.Timeline[0].When == "20/10/2026 14:30",
+           && info.Timeline[0].Offset == "หลังรับงาน 141 วัน" && info.Timeline[0].When == "20/10/2569 14:30",
             "newest first: the note with date, time and day", $"{info.Timeline[0].When} | {info.Timeline[0].Offset} | {info.Timeline[0].Title}");
         ok(info.Timeline[1].Title == "สถานะ: ยังไม่เริ่ม → กำลังทำ", "status entry text", info.Timeline[1].Title);
         ok(info.Timeline[0].Edited == null && info.Timeline[1].Edited == null, "a note that was not edited says nothing about it", "");
         RowHistoryOps.EditNote(p, pid, info.Timeline[0].Event, "โทรตามแล้ว ลูกค้าจะส่งเอกสารวันจันทร์", new DateTime(2026, 10, 21, 8, 5, 0));
         var editedItem = DaysCounter.Describe(p, 0, 4, now).Timeline[0];
-        ok(editedItem.Body == "โทรตามแล้ว ลูกค้าจะส่งเอกสารวันจันทร์" && editedItem.When == "20/10/2026 14:30" &&
-           editedItem.Offset == "หลังรับงาน 141 วัน" && editedItem.Edited == "แก้ไขเมื่อ 21/10/2026 08:05",
+        ok(editedItem.Body == "โทรตามแล้ว ลูกค้าจะส่งเอกสารวันจันทร์" && editedItem.When == "20/10/2569 14:30" &&
+           editedItem.Offset == "หลังรับงาน 141 วัน" && editedItem.Edited == "แก้ไขเมื่อ 21/10/2569 08:05",
             "an edited note: new text, same date and day, and when it was edited", $"{editedItem.When} | {editedItem.Edited} | {editedItem.Body}");
         p.SetCellRaw(0, 4, "2026-06-10");
         pt.Capture(p, new DateTime(2026, 10, 29, 9, 0, 0));
         var startEdit = DaysCounter.Describe(p, 0, 4, now).Timeline[0];
-        ok(startEdit.Title == "Days: 01/06/2026 → 10/06/2026", "start date change is shown as dates", startEdit.Title);
+        ok(startEdit.Title == "Days: 01/06/2569 → 10/06/2569", "start date change is shown in the Buddhist year", startEdit.Title);
         Localizer.SetLanguage("en");
         ok(DaysCounter.Describe(Doc(1, ""), 0, 4, now).Headline == "No start date yet", "blank start headline", "");
 

@@ -4,7 +4,7 @@
 
 A lightweight, Excel-like task table for Windows with due-date and advance reminders, built with Avalonia on .NET 10.
 
-Current version: **2.9.0** (11 December 2026). The interface is English by default; switch to Thai in **View → Language**. English manual: [`docs/manual-en.md`](docs/manual-en.md).
+Current version: **2.10.0** (11 December 2026). The interface is English by default; switch to Thai in **View → Language**. Choose **View → Year format** when you want Buddhist Era (พ.ศ.) or Christian Era (ค.ศ.) on screen and in exported files. English manual: [`docs/manual-en.md`](docs/manual-en.md).
 
 ## What is TableNote?
 
@@ -12,6 +12,7 @@ TableNote is a small editable table for keeping track of tasks. Each row is a ta
 
 ## Features
 
+- **Year format (2.10.0):** **View → Year format**, next to Language. **Auto** follows the language (Thai shows พ.ศ., English shows ค.ศ.). **Buddhist Era** and **Christian Era** force that year. It changes what you see and what `.csv` / `.xlsx` / `.txt` contain. `note.json` and `logs/<row id>/yyyy-MM.json` stay Christian Era `yyyy-MM-dd`, so sorting and another computer stay the same. You can still type either year. The default (Auto, English) exports the Christian year; export uses the Buddhist year when you choose it, or when Auto is on and the language is Thai.
 - **Progress log (2.9.0):** **Table → Add progress log column** (or **Column settings… → Progress log**) adds a column whose cells show a short summary, for example **📝 12 · latest 10 Dec**. Click a cell for a pop-up in the same style as the days counter: type what was done and press Enter, then a clean list, newest first, grouped by day. A past month is faded until you click **Edit**. Search covers every month, and the month on screen exports to `.csv` or `.xlsx`. Entries are kept in `logs/<row id>/2026-12.json` next to `note.json` (one file per row per month). Deleting a row keeps those files. See [Progress log](#progress-log).
 - **Zoom (2.8.0):** the status bar (bottom right) has an Excel-style control: **−**, a slider, **+**, and a percent you can click and type (10–400%, for example 85). 100% is the middle of the slider; dragging snaps by 10% and sticks to 100% when it passes close by. **−** and **+** go to the next multiple of 10 (85 becomes 90 or 80). Ctrl+0 returns to 100%. The table scales as a whole (text, rows, columns, padding, borders) so its shape stays, and the text stays sharp. The level is remembered in `settings.json`. Ctrl+mouse wheel and Ctrl++ / Ctrl+− add or subtract 10, and the toolbar **A− / 100% / A+** buttons match the status-bar buttons.
 - **Calendar (2.7.0):** **Calendar** on the toolbar (F9, **Table → Calendar…**, or the tray menu) shows the month with every row that has a due date on its day — time and title, coloured like the table — and the details when you point at a day. Click a day for its pop-up table: the table's own rows due that day; **+ Row** adds one, and what you type there is in the table at once, and the other way round. Reminders work as for every row. The calendar can also sit on the wallpaper at the bottom right. See [Calendar](#calendar).
@@ -141,7 +142,7 @@ The in-app Help (**Help → Help** in the menu bar, or Help / วิธีใช
 
 The pop-up uses the same colours and font as the days counter. At the top, a one-line box adds today's entry when you press Enter. Below that, entries are newest first, with the date shown once per day, a thin week line, light stripes and no heavy grid. The columns are the day-count since the row's start date (from the days counter, blank when the row has none), what was done, a status dot (**Continue**, **Waiting**, **Blocked**, **Done**) and notes, which appear only when an entry has them. Change the date and the entry moves into that month's file.
 
-**‹ ›** moves by month. In Thai the heading uses the Buddhist year (`ธ.ค. 2569`). The drop-down lists only months that have entries, with the count. A past month is shown slightly faded until you click **Edit**. **Search all months** looks through every file. **CSV** and **Excel** export the month in the heading (dates as `yyyy-MM-dd`).
+**‹ ›** moves by month. The heading uses the year from **View → Year format** (Auto with Thai is `ธ.ค. 2569`; Auto with English is `Dec 2026`). The drop-down lists only months that have entries, with the count. A past month is shown slightly faded until you click **Edit**. **Search all months** looks through every file, including `2569-12`, `11/12/2569`, `11 ธ.ค.`, `2569` and `2026-12`. **CSV** and **Excel** export the month in the heading as `yyyy-MM-dd` in that same year. The files on disk stay `logs/<row id>/2026-12.json`.
 
 Files live in `logs/<row id>/` next to `note.json`, so `TABLENOTE_DATA` is respected. A file that cannot be read is renamed aside (`*.bad-…`) and noted in `tablenote.log`; TableNote stays open. Deleting a row does not delete its logs (the confirmation says so, and an empty row that only has a log still asks). Ctrl+Z does not undo log entries; it does bring a deleted row back, and the log is still there because the files were kept. `note.json` stays format version 6. The only change is the column type `progress`. An older build still opens the file and leaves the `logs` folder alone. Saving that file in 2.8.0 rewrites the column type to `text` (2.8.0 does not keep an unknown type), so the column is a plain text column until you set it back to Progress log. The monthly files are not touched.
 
@@ -202,7 +203,7 @@ The calendar keeps nothing of its own: its items are the table's rows, so a chan
 
 **Exports follow the interface language.** Status labels (Not started / In progress / Done), the extra **Repeat** column and its values, and the default file name (`TableNote-yyyy-MM-dd`) are written in the language selected in **View → Language** at the time you export. Exporting the same note in English and in Thai therefore gives different labels. Your own column names and cell text are exported as typed, and `note.json` is never changed by the language setting. If another tool reads the exported file, export in the same language every time.
 
-Due dates are exported as `yyyy-MM-dd`, or `yyyy-MM-dd HH:mm` when a time is set, using the Gregorian calendar (never a Buddhist Era year) in every language. The date is written as text, not as an Excel date serial. Numbers always use `.` as the decimal point, whatever the PC's region settings.
+Due dates are exported as `yyyy-MM-dd`, or `yyyy-MM-dd HH:mm` when a time is set, as text, not as an Excel date serial. The year follows **View → Year format**. The default is Auto with English, which is the Christian year (2026), the same as before. It is the Buddhist year (2569) when you choose Buddhist Era, or when Auto is on and the language is Thai. The shape stays `yyyy-MM-dd` (never `dd/MM/yyyy`). `note.json` is not rewritten. Numbers always use `.` as the decimal point, whatever the PC's region settings.
 
 **Leading zeros:**
 
@@ -218,6 +219,7 @@ Due dates are exported as `yyyy-MM-dd`, or `yyyy-MM-dd HH:mm` when a time is set
 - Layers and pictures (2.6.1.1): `layers.json` next to `note.json` (the layers, their drawing and pictures, the pen settings and the pictures in cells; the file before is kept as `layers.json.prev`), and the picture files in an `images` folder beside it. `note.json` and its format are unchanged. At most 10 layers, 100 pictures on layers, 400,000 points, 20 MB per picture.
 - Wallpaper mode (Windows): `%LOCALAPPDATA%\TableNote\wallpaper\`, or a `wallpaper` folder next to `note.json` when `TABLENOTE_DATA` is set.
 - Calendar (2.7.0): nothing of its own in `note.json` (its items are the rows with a due date). Its settings are in `settings.json`: `calendarWallpaper` (`corner` / `only`), `calendarWeekStart` (`1` = Monday) and `calendarHideDone`, each written only when it is not the default.
+- Year format (2.10.0): `yearFormat` in `settings.json` is `auto`, `be` or `ce`. It does not change `note.json` or the progress-log files.
 
 Advance reminders are stored in a top-level `reminders` field keyed by row id, for example `{"<rowId>": {"offsets": [60, 15], "acked": [...]}}` (offsets are saved largest first). A wrongly typed value (for example `"offsets": ["15"]`) is dropped on its own and logged to `tablenote.log` next to `note.json`; the rest of the table is kept.
 

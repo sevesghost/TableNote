@@ -278,8 +278,8 @@ static void Texts(Check ok)
     ok(CalendarOps.ShortDate(d) == "Tue 24 Nov" && CalendarOps.When(d, d.AddHours(8)) == "Today" && CalendarOps.When(d.AddDays(1), d) == "Tomorrow", "English short dates");
     ok(CalendarOps.Summary([]) == "Nothing due", "an empty day");
     Localizer.SetLanguage("th");
-    ok(CalendarOps.MonthTitle(2026, 11) == "พฤศจิกายน 2026 (พ.ศ. 2569)", "Thai month title with the Buddhist year (dates stay CE)", CalendarOps.MonthTitle(2026, 11));
-    ok(CalendarOps.DayTitle(d) == "วันอังคารที่ 24 พฤศจิกายน 2026 (พ.ศ. 2569)", "Thai day title", CalendarOps.DayTitle(d));
+    ok(CalendarOps.MonthTitle(2026, 11) == "พฤศจิกายน 2569", "Thai month title uses the Buddhist year (Auto follows the language)", CalendarOps.MonthTitle(2026, 11));
+    ok(CalendarOps.DayTitle(d) == "วันอังคารที่ 24 พฤศจิกายน 2569", "Thai day title uses the Buddhist year", CalendarOps.DayTitle(d));
     ok(CalendarOps.ShortDate(d) == "อ. 24 พ.ย." && CalendarOps.When(d.AddDays(-1), d) == "เมื่อวาน", "Thai short dates", CalendarOps.ShortDate(d));
     ok(string.Join(" ", CalendarOps.WeekDays(0).Select(CalendarOps.WeekdayShort)) == "อา จ อ พ พฤ ศ ส", "Thai week day heads");
     var items = new List<CalendarItem>
@@ -495,7 +495,7 @@ static void Ui(Check ok, string root)
     ok(cal is { IsVisible: true }, "Calendar opens the calendar window");
     if (cal == null) return;
     var now = DateTime.Now;
-    ok(cal.TitleText == CalendarOps.MonthTitle(now.Year, now.Month) && cal.TitleText.Contains("พ.ศ. " + (now.Year + 543)), "this month, in Thai with the Buddhist year", cal.TitleText);
+    ok(cal.TitleText == CalendarOps.MonthTitle(now.Year, now.Month) && cal.TitleText.Contains((now.Year + 543).ToString(System.Globalization.CultureInfo.InvariantCulture)), "this month, in Thai with the Buddhist year", cal.TitleText);
     ok(cal.CellFor(now.Date) != null && cal.CellFor(CalendarOps.GridStart(now.Year, now.Month, 0)) != null, "42 day cells, today among them");
     ok(ForeignRuns(cal).Count == 0, "every text in the calendar uses the bundled font", string.Join(" | ", ForeignRuns(cal).Take(6)));
 

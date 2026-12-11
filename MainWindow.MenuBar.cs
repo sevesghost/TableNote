@@ -21,6 +21,7 @@ public partial class MainWindow
     private MenuItem _helpMenu = null!;
     private MenuItem _systemMenu = null!;
     private MenuItem _languageMenu = null!;
+    private MenuItem _yearMenu = null!;
 
     private MenuItem _copyAllItem = null!;
     private MenuItem _copyHeadersItem = null!;
@@ -193,6 +194,8 @@ public partial class MainWindow
         _zoomInItem = Act("tray.zoom_in", ZoomIn);
         _languageMenu = new MenuItem();
         _languageMenu.SubmenuOpened += (_, _) => FillLanguageMenu();
+        _yearMenu = new MenuItem();
+        _yearMenu.SubmenuOpened += (_, _) => FillYearMenu();
 
         _systemMenu = new MenuItem();
         _topmostItem = CheckItem("toolbar.topmost", TopmostBox);
@@ -222,6 +225,7 @@ public partial class MainWindow
         _viewMenu.Items.Add(_zoomResetItem);
         _viewMenu.Items.Add(_zoomInItem);
         _viewMenu.Items.Add(_languageMenu);
+        _viewMenu.Items.Add(_yearMenu);
         _activityItem = CheckItem("menu.activity", ActivityBox);
         ToolTip.SetTip(_activityItem, Localizer.T("activity.tip"));
         _viewMenu.Items.Add(_activityItem);
@@ -262,6 +266,7 @@ public partial class MainWindow
         RefreshColumnMenu();
         RefreshRowMenu();
         FillLanguageMenu();
+        FillYearMenu();
     }
 
     /// <summary>Column menu for the selected column. No selection lists the plain column commands, disabled.</summary>
@@ -330,6 +335,31 @@ public partial class MainWindow
         }
     }
 
+    private void FillYearMenu()
+    {
+        _yearMenu.Items.Clear();
+        var hint = new MenuItem { Header = Localizer.T("year.hint"), IsEnabled = false };
+        _yearMenu.Items.Add(hint);
+        _yearMenu.Items.Add(new Separator());
+        foreach (var code in new[] { YearFormats.Auto, YearFormats.Be, YearFormats.Ce })
+        {
+            var c = code;
+            var item = new MenuItem
+            {
+                Header = c switch
+                {
+                    YearFormats.Be => Localizer.T("year.be"),
+                    YearFormats.Ce => Localizer.T("year.ce"),
+                    _ => Localizer.T("year.auto")
+                },
+                ToggleType = MenuItemToggleType.Radio,
+                IsChecked = YearFormats.Current == c
+            };
+            item.Click += (_, _) => SetYearFormat(c);
+            _yearMenu.Items.Add(item);
+        }
+    }
+
     private void ApplyMenuBarTexts()
     {
         _fileMenu.Header = Localizer.T("menu.file");
@@ -340,6 +370,8 @@ public partial class MainWindow
         _helpMenu.Header = Localizer.T("menu.help");
         _systemMenu.Header = Localizer.T("menu.system");
         _languageMenu.Header = Localizer.T("menu.language");
+        _yearMenu.Header = Localizer.T("menu.year_format");
+        ToolTip.SetTip(_yearMenu, Localizer.T("year.hint"));
 
         _copyAllItem.Header = Localizer.T("toolbar.copy_all");
         _copyHeadersItem.Header = Localizer.T("toolbar.copy_headers");
@@ -394,6 +426,7 @@ public partial class MainWindow
         ApplyCalendarMenuTexts(); // 2.7.0
         foreach (var refresh in _menuTextRefresh) refresh();
         FillLanguageMenu();
+        FillYearMenu();
         if (_columnMenu.Items.Count > 0) RefreshColumnMenu();
         if (_rowMenu.Items.Count > 0) RefreshRowMenu();
     }

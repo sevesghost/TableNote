@@ -115,21 +115,108 @@ public static class ProgressLog
     public static bool IsPastMonth(int year, int month, DateTime today) =>
         year < today.Year || (year == today.Year && month < today.Month);
 
-    /// <summary>"Dec 2026", or "ธ.ค. 2569" when the UI is Thai.</summary>
+    /// <summary>"Dec 2026", or "ธ.ค. 2569" when <see cref="YearFormats"/> is showing the Buddhist year.</summary>
     public static string MonthTitle(int year, int month)
     {
         var name = CalendarOps.MonthShort(Math.Clamp(month, 1, 12));
-        var y = Localizer.T("calendar.show_be") == "yes" ? year + 543 : year;
-        return name + " " + y.ToString(CultureInfo.InvariantCulture);
+        return name + " " + YearFormats.DisplayYear(year).ToString(CultureInfo.InvariantCulture);
     }
 
-    /// <summary>"10 Dec", or "10 Dec 2025" when the year is not <paramref name="today"/>'s. Thai uses the short month name.</summary>
+    /// <summary>The day header in the pop-up: short date plus the year the setting shows ("Fri 11 Dec 2026", "ศ. 11 ธ.ค. 2569").</summary>
+    public static string DayHeading(DateOnly date)
+    {
+        var text = CalendarOps.ShortDate(date.ToDateTime(TimeOnly.MinValue));
+        return text + " " + YearFormats.DisplayYear(date.Year).ToString(CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>"10 Dec", or "10 Dec 2025" when the year is not <paramref name="today"/>'s. The year follows <see cref="YearFormats"/>.</summary>
     public static string ShortDay(DateOnly date, DateTime today)
     {
         var text = date.Day.ToString(CultureInfo.InvariantCulture) + " " + CalendarOps.MonthShort(date.Month);
         if (date.Year == today.Year) return text;
-        var y = Localizer.T("calendar.show_be") == "yes" ? date.Year + 543 : date.Year;
-        return text + " " + y.ToString(CultureInfo.InvariantCulture);
+        return text + " " + YearFormats.DisplayYear(date.Year).ToString(CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// True when <paramref name="query"/> is a date written the way a person looks for it:
+    /// <c>2026-12</c>, <c>2569</c>, <c>2569-12</c>, <c>11/12/2569</c>, <c>11 ธ.ค.</c>, and the same shapes in ค.ศ.
+    /// The stored date stays Christian Era; this only compares text.
+    /// </summary>
+    public static bool DateMatches(DateOnly date, string? query)
+    {
+        var q = Squash(query ?? "");
+        if (q.Length == 0) return false;
+        return DateSearchText(date).Contains(q, StringComparison.OrdinalIgnoreCase);
+    }
+
+    static string Squash(string s)
+    {
+        var sb = new StringBuilder(s.Length);
+        var gap = false;
+        foreach (var c in s.Trim())
+        {
+            if (char.IsWhiteSpace(c))
+            {
+                if (!gap && sb.Length > 0) sb.Append(' ');
+                gap = true;
+            }
+            else
+            {
+                sb.Append(c);
+                gap = false;
+            }
+        }
+        return sb.ToString();
+    }
+
+    static string DateSearchText(DateOnly date)
+    {
+        var ce = date.Year;
+        var be = ce + YearFormats.BuddhistOffset;
+        var day = date.Day.ToString(CultureInfo.InvariantCulture);
+        var month = date.Month.ToString(CultureInfo.InvariantCulture);
+        var dd = date.Day.ToString("00", CultureInfo.InvariantCulture);
+        var mm = date.Month.ToString("00", CultureInfo.InvariantCulture);
+        var sb = new StringBuilder();
+        void Add(string s)
+        {
+            if (s.Length > 0) sb.Append('\n').Append(s);
+        }
+        Add(ce.ToString("0000", CultureInfo.InvariantCulture) + "-" + mm + "-" + dd);
+        Add(ce.ToString(CultureInfo.InvariantCulture) + "-" + mm);
+        Add(ce.ToString(CultureInfo.InvariantCulture) + "-" + month);
+        Add(ce.ToString(CultureInfo.InvariantCulture));
+        Add(be.ToString(CultureInfo.InvariantCulture) + "-" + mm + "-" + dd);
+        Add(be.ToString(CultureInfo.InvariantCulture) + "-" + mm);
+        Add(be.ToString(CultureInfo.InvariantCulture) + "-" + month);
+        Add(be.ToString(CultureInfo.InvariantCulture));
+        foreach (var y in new[] { ce, be })
+        {
+            Add(day + "/" + month + "/" + y);
+            Add(dd + "/" + mm + "/" + y);
+            Add(day + "-" + month + "-" + y);
+            Add(dd + "-" + mm + "-" + y);
+            Add(day + "." + month + "." + y);
+            Add(dd + "." + mm + "." + y);
+        }
+        AddNamed(Localizer.Table("th"));
+        AddNamed(Localizer.Table("en"));
+        return sb.ToString();
+
+        void AddNamed(IReadOnlyDictionary<string, string> table)
+        {
+            string Take(string key) => table.TryGetValue(key, out var v) ? v : "";
+            foreach (var name in new[] { Take("calendar.mon." + date.Month), Take("calendar.month." + date.Month) })
+            {
+                if (name.Length == 0) continue;
+                Add(day + " " + name);
+                Add(dd + " " + name);
+                Add(day + " " + name + " " + be);
+                Add(day + " " + name + " " + ce);
+                Add(name + " " + be);
+                Add(name + " " + ce);
+            }
+        }
     }
 
     /// <summary>"📝 12 · latest 10 Dec". Empty when there are no entries.</summary>
@@ -212,7 +299,7 @@ public static class ProgressLog
         {
             rows.Add(new TaskRow(
             [
-                e.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                YearFormats.FormatIso(e.Date.ToDateTime(TimeOnly.MinValue), false),
                 DayText(doc, row, e.Date),
                 e.Text,
                 ProgressStatuses.Label(e.Status),
@@ -567,8 +654,7 @@ public sealed class ProgressLogStore
         || e.Notes.Contains(q, StringComparison.OrdinalIgnoreCase)
         || e.Status.Contains(q, StringComparison.OrdinalIgnoreCase)
         || ProgressStatuses.Label(e.Status).Contains(q, StringComparison.OrdinalIgnoreCase)
-        || e.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture).Contains(q, StringComparison.Ordinal)
-        || (e.Date.Year + 543).ToString(CultureInfo.InvariantCulture).Contains(q, StringComparison.Ordinal);
+        || ProgressLog.DateMatches(e.Date, q);
 
     private List<ProgressEntry> All(string rowId)
     {

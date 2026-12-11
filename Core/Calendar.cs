@@ -481,15 +481,12 @@ public static class CalendarOps
     public static string WeekdayName(DayOfWeek day) => Localizer.T("calendar.weekday." + (int)day);
     public static string WeekdayShort(DayOfWeek day) => Localizer.T("calendar.wd." + (int)day);
 
-    /// <summary>The year in the Buddhist Era as well, in languages that use it (Thai: " (พ.ศ. 2569)"); "" otherwise.
-    /// Dates stay CE everywhere else in TableNote.</summary>
-    public static string EraSuffix(int year) =>
-        Localizer.T("calendar.show_be") == "yes" ? " " + Localizer.T("calendar.be_year", year + 543) : "";
-
-    public static string MonthTitle(int year, int month) => Localizer.T("calendar.month_title", MonthName(month), year) + EraSuffix(year);
+    /// <summary>Month name and the year <see cref="YearFormats"/> is showing (2026 or 2569). The date itself stays Christian Era.</summary>
+    public static string MonthTitle(int year, int month) =>
+        Localizer.T("calendar.month_title", MonthName(month), YearFormats.DisplayYear(year));
 
     public static string DayTitle(DateTime date) =>
-        Localizer.T("calendar.day_title", WeekdayName(date.DayOfWeek), date.Day, MonthName(date.Month), date.Year) + EraSuffix(date.Year);
+        Localizer.T("calendar.day_title", WeekdayName(date.DayOfWeek), date.Day, MonthName(date.Month), YearFormats.DisplayYear(date.Year));
 
     public static string ShortDate(DateTime date) => Localizer.T("calendar.short_date", WeekdayShort(date.DayOfWeek), date.Day, MonthShort(date.Month));
 

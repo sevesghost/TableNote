@@ -75,18 +75,16 @@ public sealed class DaysDialog : Window
 
         var title = new TextBlock { Text = heading, FontSize = 16, FontWeight = FontWeight.Bold, TextWrapping = TextWrapping.Wrap };
 
-        _start = new CalendarDatePicker
+        _start = YearDatePicker.Prepare(new CalendarDatePicker
         {
-            SelectedDateFormat = CalendarDatePickerFormat.Custom,
-            CustomDateFormatString = "dd/MM/yyyy", // CE, day/month like the rest of the table
             PlaceholderText = Localizer.T("date.placeholder"),
             FontFamily = AppFonts.Thai,
             Width = 150
-        };
+        });
         _start.SelectedDateChanged += (_, _) =>
         {
             if (_syncing || _start.SelectedDate is not { } d) return;
-            if (_model.SetStart(d.Date)) Render();
+            if (_model.SetStart(DueDates.NormalizeBuddhistYear(d).Date)) Render();
         };
         var today = new Button { Content = Localizer.T("days.today_button"), Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(10, 4) };
         today.Click += (_, _) => { if (_model.SetStart(DateTime.Today)) Render(); };
@@ -153,6 +151,19 @@ public sealed class DaysDialog : Window
 
         Opened += (_, _) => _note.Focus();
         Closing += (_, _) => KeepOpenEdit(); // closing keeps what was typed, like the rest of the table
+        YearFormats.Changed += OnYearFormat;
+        Localizer.LanguageChanged += OnYearFormat;
+        Closed += (_, _) =>
+        {
+            YearFormats.Changed -= OnYearFormat;
+            Localizer.LanguageChanged -= OnYearFormat;
+        };
+        Render();
+    }
+
+    private void OnYearFormat()
+    {
+        if (_syncing) return;
         Render();
     }
 
