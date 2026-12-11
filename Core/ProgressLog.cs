@@ -1,0 +1,715 @@
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace TableNote;
+
+/// <summary>2.9.0: status of one progress-log entry. Stored as these codes; the pop-up shows the label.</summary>
+public static class ProgressStatuses
+{
+    public const string Continue = "continue";
+    public const string Waiting = "waiting";
+    public const string Blocked = "blocked";
+    public const string Done = "done";
+
+    public static readonly string[] All = [Continue, Waiting, Blocked, Done];
+
+    public static string Normalize(string? status)
+    {
+        var s = (status ?? "").Trim().ToLowerInvariant();
+        return All.Contains(s) ? s : Continue;
+    }
+
+    public static string Label(string? status) => Normalize(status) switch
+    {
+        Waiting => Localizer.T("plog.status.waiting"),
+        Blocked => Localizer.T("plog.status.blocked"),
+        Done => Localizer.T("plog.status.done"),
+        _ => Localizer.T("plog.status.continue")
+    };
+}
+
+/// <summary>One line of a row's progress log. <see cref="Date"/> decides which monthly file holds it.</summary>
+public sealed class ProgressEntry
+{
+    public string Id { get; set; } = "";
+    public DateOnly Date { get; set; }
+    public string Text { get; set; } = "";
+    public string Status { get; set; } = ProgressStatuses.Continue;
+    public string Notes { get; set; } = "";
+    /// <summary>When the entry was added. Orders entries on the same day (newest first). Not shown.</summary>
+    public DateTime Added { get; set; }
+    /// <summary>JSON properties this build does not know. Written back unchanged.</summary>
+    public JsonObject? Extra { get; set; }
+
+    public ProgressEntry Copy() => new()
+    {
+        Id = Id, Date = Date, Text = Text, Status = Status, Notes = Notes, Added = Added,
+        Extra = Extra?.DeepClone().AsObject()
+    };
+}
+
+/// <summary>One month of a row's log, as stored in <c>logs/&lt;rowId&gt;/yyyy-MM.json</c>.</summary>
+public sealed class ProgressMonth
+{
+    public int Version { get; set; } = 1;
+    public List<ProgressEntry> Entries { get; set; } = [];
+    public JsonObject? Extra { get; set; }
+}
+
+/// <summary>A day of entries, newest day first. <see cref="WeekHeader"/> is set on the first day of each week in that order.</summary>
+public sealed class ProgressDayGroup
+{
+    public required DateOnly Date { get; init; }
+    public required DateOnly WeekStart { get; init; }
+    public required bool WeekHeader { get; init; }
+    public required List<ProgressEntry> Entries { get; init; }
+}
+
+/// <summary>
+/// 2.9.0: a progress log per row, one JSON file per month next to note.json (<c>logs/&lt;rowId&gt;/yyyy-MM.json</c>).
+/// The cell in note.json stays empty; the column type <see cref="ColumnTypes.Progress"/> is the only note.json change.
+/// A file that cannot be read is set aside and logged. Deleting a row does not delete these files
+/// (<see cref="ProgressLogStore.OnRowDeleted"/>).
+/// </summary>
+public static class ProgressLog
+{
+    public const int MaxPerMonth = 400;
+    public const int MaxFileBytes = 1024 * 1024;
+    public const int MinYear = 1970;
+    public const int MaxYear = 2100;
+
+    private static readonly HashSet<string> MonthProps = new(StringComparer.Ordinal) { "version", "entries" };
+    private static readonly HashSet<string> EntryProps = new(StringComparer.Ordinal) { "id", "date", "text", "status", "notes", "added" };
+
+    public static bool IsColumn(NoteDocument doc, int column) =>
+        column >= 0 && column < doc.Columns.Count && ColumnSettingsOps.TypeOf(doc, column) == ColumnTypes.Progress;
+
+    public static List<int> ColumnIndexes(NoteDocument doc)
+    {
+        var list = new List<int>();
+        for (var c = 0; c < doc.Columns.Count; c++)
+            if (IsColumn(doc, c)) list.Add(c);
+        return list;
+    }
+
+    public static bool HasColumn(NoteDocument doc) => ColumnIndexes(doc).Count > 0;
+
+    /// <summary>Row ids are hex (or letters, digits, "_" and "-"). Anything else is refused, so a path cannot escape <c>logs/</c>.</summary>
+    public static bool IsSafeRowId(string? id)
+    {
+        if (string.IsNullOrEmpty(id) || id.Length > 64) return false;
+        foreach (var c in id)
+            if (!char.IsAsciiLetterOrDigit(c) && c is not '_' and not '-') return false;
+        return true;
+    }
+
+    public static bool IsPastMonth(int year, int month, DateTime today) =>
+        year < today.Year || (year == today.Year && month < today.Month);
+
+    /// <summary>"Dec 2026", or "ธ.ค. 2569" when the UI is Thai.</summary>
+    public static string MonthTitle(int year, int month)
+    {
+        var name = CalendarOps.MonthShort(Math.Clamp(month, 1, 12));
+        var y = Localizer.T("calendar.show_be") == "yes" ? year + 543 : year;
+        return name + " " + y.ToString(CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>"10 Dec", or "10 Dec 2025" when the year is not <paramref name="today"/>'s. Thai uses the short month name.</summary>
+    public static string ShortDay(DateOnly date, DateTime today)
+    {
+        var text = date.Day.ToString(CultureInfo.InvariantCulture) + " " + CalendarOps.MonthShort(date.Month);
+        if (date.Year == today.Year) return text;
+        var y = Localizer.T("calendar.show_be") == "yes" ? date.Year + 543 : date.Year;
+        return text + " " + y.ToString(CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>"📝 12 · latest 10 Dec". Empty when there are no entries.</summary>
+    public static string FormatSummary(int count, DateOnly? latest, DateTime today)
+    {
+        if (count <= 0 || latest == null) return "";
+        return Localizer.T("plog.summary", count.ToString(CultureInfo.InvariantCulture), ShortDay(latest.Value, today));
+    }
+
+    /// <summary>Days from the row's days-counter start to <paramref name="date"/>. Null when the row has no readable start date.</summary>
+    public static int? DayNumber(NoteDocument doc, int row, DateOnly date)
+    {
+        if (row < 0 || row >= doc.Rows.Count) return null;
+        var cols = DaysCounter.ColumnIndexes(doc);
+        if (cols.Count == 0) return null;
+        if (!DueDates.TryParse(doc.GetCell(row, cols[0]), out var start)) return null;
+        return date.DayNumber - DateOnly.FromDateTime(start.Date).DayNumber;
+    }
+
+    public static string DayText(NoteDocument doc, int row, DateOnly date) =>
+        DayNumber(doc, row, date) is { } n ? n.ToString(CultureInfo.InvariantCulture) : "";
+
+    public static DateOnly WeekStart(DateOnly date, int weekStart)
+    {
+        var first = CalendarOps.NormalizeWeekStart(weekStart); // 0 Sunday, 1 Monday
+        var delta = ((int)date.DayOfWeek - first + 7) % 7;
+        return date.AddDays(-delta);
+    }
+
+    /// <summary>Newest day first. Entries on a day are newest-added first. A week header marks the first day of each week.</summary>
+    public static List<ProgressDayGroup> Group(IEnumerable<ProgressEntry> entries, int weekStart)
+    {
+        var list = entries
+            .OrderByDescending(e => e.Date)
+            .ThenByDescending(e => e.Added)
+            .ThenByDescending(e => e.Id, StringComparer.Ordinal)
+            .ToList();
+        var groups = new List<ProgressDayGroup>();
+        DateOnly? prev = null;
+        foreach (var day in list.GroupBy(e => e.Date))
+        {
+            var start = WeekStart(day.Key, weekStart);
+            groups.Add(new ProgressDayGroup
+            {
+                Date = day.Key,
+                WeekStart = start,
+                WeekHeader = prev != start,
+                Entries = day.ToList()
+            });
+            prev = start;
+        }
+        return groups;
+    }
+
+    public static string SearchBlob(IEnumerable<ProgressEntry> entries, string summary)
+    {
+        var sb = new System.Text.StringBuilder(summary);
+        foreach (var e in entries)
+        {
+            sb.Append('\n').Append(e.Text);
+            if (e.Notes.Length > 0) sb.Append('\n').Append(e.Notes);
+            sb.Append('\n').Append(ProgressStatuses.Label(e.Status));
+        }
+        return sb.ToString();
+    }
+
+    /// <summary>Rows for <see cref="Exporter"/>: the entries as given (the pop-up passes newest first).</summary>
+    public static (List<string> Headers, List<TaskRow> Rows) ExportRows(NoteDocument doc, int row, IReadOnlyList<ProgressEntry> entries)
+    {
+        var headers = new List<string>
+        {
+            Localizer.T("plog.col_date"),
+            Localizer.T("plog.col_day"),
+            Localizer.T("plog.col_what"),
+            Localizer.T("plog.col_status"),
+            Localizer.T("plog.col_notes")
+        };
+        var rows = new List<TaskRow>(entries.Count);
+        foreach (var e in entries)
+        {
+            rows.Add(new TaskRow(
+            [
+                e.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                DayText(doc, row, e.Date),
+                e.Text,
+                ProgressStatuses.Label(e.Status),
+                e.Notes
+            ]));
+        }
+        return (headers, rows);
+    }
+
+    public static void Export(NoteDocument doc, int row, IReadOnlyList<ProgressEntry> entries, string path)
+    {
+        var (headers, rows) = ExportRows(doc, row, entries);
+        Exporter.Export(rows, headers, path, Exporter.FormatForPath(path));
+    }
+
+    internal static JsonObject EntryJson(ProgressEntry e)
+    {
+        var o = new JsonObject
+        {
+            ["id"] = e.Id,
+            ["date"] = e.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            ["text"] = e.Text,
+            ["status"] = ProgressStatuses.Normalize(e.Status)
+        };
+        if (e.Notes.Length > 0) o["notes"] = e.Notes;
+        o["added"] = e.Added.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture);
+        if (e.Extra != null)
+            foreach (var p in e.Extra)
+                if (!EntryProps.Contains(p.Key)) o[p.Key] = p.Value?.DeepClone();
+        return o;
+    }
+
+    internal static string MonthJson(ProgressMonth month)
+    {
+        var o = new JsonObject { ["version"] = month.Version < 1 ? 1 : month.Version };
+        var arr = new JsonArray();
+        foreach (var e in month.Entries.OrderBy(e => e.Date).ThenBy(e => e.Added).ThenBy(e => e.Id, StringComparer.Ordinal))
+            ((IList<JsonNode?>)arr).Add(EntryJson(e));
+        o["entries"] = arr;
+        if (month.Extra != null)
+            foreach (var p in month.Extra)
+                if (!MonthProps.Contains(p.Key)) o[p.Key] = p.Value?.DeepClone();
+        return o.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+    }
+
+    internal static bool TryParse(string text, int fileYear, int fileMonth, out ProgressMonth month, List<string> issues)
+    {
+        month = new ProgressMonth();
+        JsonNode? node;
+        try { node = JsonNode.Parse(text); }
+        catch (JsonException ex) { issues.Add("not json: " + ex.Message); return false; }
+        if (node is not JsonObject root) { issues.Add("not an object"); return false; }
+        if (root["version"] is JsonValue ver)
+        {
+            if (ver.TryGetValue<int>(out var n) && n >= 1) month.Version = n;
+            else issues.Add("version is not a number, kept as 1");
+        }
+        JsonObject? extra = null;
+        foreach (var p in root)
+        {
+            if (MonthProps.Contains(p.Key)) continue;
+            extra ??= new JsonObject();
+            extra[p.Key] = p.Value?.DeepClone();
+        }
+        month.Extra = extra;
+        if (root["entries"] is not JsonArray arr)
+        {
+            if (root["entries"] != null) issues.Add("entries is not an array, none read");
+            return true;
+        }
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var item in arr)
+        {
+            if (item is not JsonObject eo) { issues.Add("an entry is not an object, skipped"); continue; }
+            if (!TryEntry(eo, out var entry, issues)) continue;
+            if (!seen.Add(entry.Id)) { issues.Add("duplicate id " + entry.Id + ", skipped"); continue; }
+            month.Entries.Add(entry);
+        }
+        _ = fileYear;
+        _ = fileMonth;
+        return true;
+    }
+
+    private static string Str(JsonObject o, string name) =>
+        o[name] is JsonValue v && v.TryGetValue<string>(out var s) ? s ?? "" : "";
+
+    private static bool TryEntry(JsonObject eo, out ProgressEntry entry, List<string> issues)
+    {
+        entry = new ProgressEntry();
+        var dateText = Str(eo, "date");
+        if (!DateOnly.TryParseExact(dateText, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+            || date.Year < MinYear || date.Year > MaxYear)
+        {
+            issues.Add("entry date \"" + dateText + "\" skipped");
+            return false;
+        }
+        var text = TableLimits.Clip(Str(eo, "text").Trim(), TableLimits.MaxCellChars);
+        if (text.Length == 0) { issues.Add("blank entry on " + dateText + " skipped"); return false; }
+        var id = Str(eo, "id").Trim();
+        if (id.Length == 0 || id.Length > 64) id = Guid.NewGuid().ToString("N");
+        var addedText = Str(eo, "added");
+        var added = DateTime.TryParseExact(addedText, "yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var a)
+            ? a : date.ToDateTime(TimeOnly.MinValue);
+        JsonObject? extra = null;
+        foreach (var p in eo)
+        {
+            if (EntryProps.Contains(p.Key)) continue;
+            extra ??= new JsonObject();
+            extra[p.Key] = p.Value?.DeepClone();
+        }
+        entry.Id = id;
+        entry.Date = date;
+        entry.Text = text;
+        entry.Status = ProgressStatuses.Normalize(Str(eo, "status"));
+        entry.Notes = TableLimits.Clip(Str(eo, "notes").Trim(), TableLimits.MaxCellChars);
+        entry.Added = added;
+        entry.Extra = extra;
+        return true;
+    }
+}
+
+/// <summary>Reads and writes <c>logs/&lt;rowId&gt;/yyyy-MM.json</c> beside note.json. Safe to call from the UI thread.</summary>
+public sealed class ProgressLogStore
+{
+    private readonly string _notePath;
+    private readonly object _gate = new();
+    private readonly Dictionary<(string Row, int Year, int Month), ProgressMonth> _files = new();
+    private readonly Dictionary<string, (int Count, DateOnly? Latest)> _totals = new();
+    private readonly HashSet<string> _adopting = new(StringComparer.Ordinal);
+
+    public ProgressLogStore(string notePath) => _notePath = notePath;
+
+    public string Root => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(_notePath)) ?? ".", "logs");
+
+    public string Summary(string rowId, DateTime now)
+    {
+        var (n, latest) = Totals(rowId);
+        return ProgressLog.FormatSummary(n, latest, now);
+    }
+
+    public string SearchText(string rowId, DateTime now) =>
+        ProgressLog.SearchBlob(All(rowId), Summary(rowId, now));
+
+    public bool Has(string rowId) => Totals(rowId).Count > 0;
+
+    public (int Count, DateOnly? Latest) Totals(string rowId)
+    {
+        lock (_gate)
+        {
+            if (!ProgressLog.IsSafeRowId(rowId)) return (0, null);
+            if (_totals.TryGetValue(rowId, out var cached)) return cached;
+            DateOnly? latest = null;
+            var n = 0;
+            foreach (var e in AllCore(rowId))
+            {
+                n++;
+                if (latest == null || e.Date > latest) latest = e.Date;
+            }
+            var t = (n, latest);
+            _totals[rowId] = t;
+            return t;
+        }
+    }
+
+    public IReadOnlyList<(int Year, int Month, int Count)> Months(string rowId)
+    {
+        lock (_gate)
+        {
+            if (!ProgressLog.IsSafeRowId(rowId)) return [];
+            var list = new List<(int Year, int Month, int Count)>();
+            foreach (var (y, m) in ListFiles(rowId))
+            {
+                var month = LoadCore(rowId, y, m);
+                if (month.Entries.Count > 0) list.Add((y, m, month.Entries.Count));
+            }
+            list.Sort((a, b) => b.Year != a.Year ? b.Year - a.Year : b.Month - a.Month);
+            return list;
+        }
+    }
+
+    public IReadOnlyList<ProgressEntry> Month(string rowId, int year, int month)
+    {
+        lock (_gate)
+        {
+            if (!ProgressLog.IsSafeRowId(rowId) || month is < 1 or > 12) return [];
+            return LoadCore(rowId, year, month).Entries.Select(e => e.Copy()).OrderByDescending(e => e.Date).ThenByDescending(e => e.Added).ThenByDescending(e => e.Id, StringComparer.Ordinal).ToList();
+        }
+    }
+
+    public IReadOnlyList<ProgressEntry> Search(string rowId, string? query)
+    {
+        var q = (query ?? "").Trim();
+        if (q.Length == 0 || !ProgressLog.IsSafeRowId(rowId)) return [];
+        lock (_gate)
+        {
+            return AllCore(rowId).Where(e => Matches(e, q)).Select(e => e.Copy())
+                .OrderByDescending(e => e.Date).ThenByDescending(e => e.Added).ThenByDescending(e => e.Id, StringComparer.Ordinal)
+                .ToList();
+        }
+    }
+
+    public ProgressEntry? Add(string rowId, DateOnly date, string? text, string? status, string? notes, DateTime now)
+    {
+        lock (_gate)
+        {
+            if (!ProgressLog.IsSafeRowId(rowId) || !GoodDate(date)) return null;
+            var body = TableLimits.Clip((text ?? "").Trim(), TableLimits.MaxCellChars);
+            if (body.Length == 0) return null;
+            var month = LoadCore(rowId, date.Year, date.Month);
+            if (month.Entries.Count >= ProgressLog.MaxPerMonth) return null;
+            var entry = new ProgressEntry
+            {
+                Id = Guid.NewGuid().ToString("N"),
+                Date = date,
+                Text = body,
+                Status = ProgressStatuses.Normalize(status),
+                Notes = TableLimits.Clip((notes ?? "").Trim(), TableLimits.MaxCellChars),
+                Added = now
+            };
+            month.Entries.Add(entry);
+            if (!SaveCore(rowId, date.Year, date.Month, month))
+            {
+                month.Entries.Remove(entry);
+                return null;
+            }
+            Invalidate(rowId);
+            AppLog.Write("progress", "entry added " + date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            return entry.Copy();
+        }
+    }
+
+    /// <summary>Changes an entry. A new date moves it into that month's file.</summary>
+    public bool Update(string rowId, string id, DateOnly date, string? text, string? status, string? notes)
+    {
+        lock (_gate)
+        {
+            if (!ProgressLog.IsSafeRowId(rowId) || !GoodDate(date) || string.IsNullOrEmpty(id)) return false;
+            var body = TableLimits.Clip((text ?? "").Trim(), TableLimits.MaxCellChars);
+            if (body.Length == 0) return false;
+            if (!FindCore(rowId, id, out var fromYear, out var fromMonth, out var entry)) return false;
+            var notesText = TableLimits.Clip((notes ?? "").Trim(), TableLimits.MaxCellChars);
+            var previous = entry.Copy();
+            if (fromYear == date.Year && fromMonth == date.Month)
+            {
+                entry.Date = date;
+                entry.Text = body;
+                entry.Status = ProgressStatuses.Normalize(status);
+                entry.Notes = notesText;
+                if (!SaveCore(rowId, fromYear, fromMonth, LoadCore(rowId, fromYear, fromMonth)))
+                {
+                    CopyOnto(previous, entry);
+                    return false;
+                }
+                Invalidate(rowId);
+                return true;
+            }
+            var dest = LoadCore(rowId, date.Year, date.Month);
+            if (dest.Entries.Count >= ProgressLog.MaxPerMonth) return false;
+            var source = LoadCore(rowId, fromYear, fromMonth);
+            source.Entries.Remove(entry);
+            entry.Date = date;
+            entry.Text = body;
+            entry.Status = ProgressStatuses.Normalize(status);
+            entry.Notes = notesText;
+            dest.Entries.Add(entry);
+            if (!SaveCore(rowId, date.Year, date.Month, dest))
+            {
+                dest.Entries.Remove(entry);
+                CopyOnto(previous, entry);
+                source.Entries.Add(entry);
+                return false;
+            }
+            if (!SaveCore(rowId, fromYear, fromMonth, source))
+                AppLog.Write("progress", "moved " + id + " but the old month file could not be updated");
+            Invalidate(rowId);
+            AppLog.Write("progress", "entry moved to " + date.ToString("yyyy-MM", CultureInfo.InvariantCulture));
+            return true;
+        }
+    }
+
+    public bool Remove(string rowId, string id)
+    {
+        lock (_gate)
+        {
+            if (!FindCore(rowId, id, out var y, out var m, out var entry)) return false;
+            var month = LoadCore(rowId, y, m);
+            month.Entries.Remove(entry);
+            if (!SaveCore(rowId, y, m, month))
+            {
+                month.Entries.Add(entry);
+                return false;
+            }
+            Invalidate(rowId);
+            AppLog.Write("progress", "entry removed");
+            return true;
+        }
+    }
+
+    /// <summary>The table calls this after a row is deleted. The files stay, so undo can show them again.</summary>
+    public void OnRowDeleted(string rowId)
+    {
+        if (!Has(rowId)) return;
+        AppLog.Write("progress", "row removed; progress logs kept for " + rowId);
+    }
+
+    private static bool GoodDate(DateOnly date) => date.Year is >= ProgressLog.MinYear and <= ProgressLog.MaxYear && date.Month is >= 1 and <= 12;
+
+    private static void CopyOnto(ProgressEntry from, ProgressEntry to)
+    {
+        to.Date = from.Date;
+        to.Text = from.Text;
+        to.Status = from.Status;
+        to.Notes = from.Notes;
+        to.Added = from.Added;
+    }
+
+    private static bool Matches(ProgressEntry e, string q) =>
+        e.Text.Contains(q, StringComparison.OrdinalIgnoreCase)
+        || e.Notes.Contains(q, StringComparison.OrdinalIgnoreCase)
+        || e.Status.Contains(q, StringComparison.OrdinalIgnoreCase)
+        || ProgressStatuses.Label(e.Status).Contains(q, StringComparison.OrdinalIgnoreCase)
+        || e.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture).Contains(q, StringComparison.Ordinal);
+
+    private List<ProgressEntry> All(string rowId)
+    {
+        lock (_gate) return AllCore(rowId).Select(e => e.Copy()).ToList();
+    }
+
+    private List<ProgressEntry> AllCore(string rowId)
+    {
+        var list = new List<ProgressEntry>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var (y, m) in ListFiles(rowId))
+            foreach (var e in LoadCore(rowId, y, m).Entries)
+                if (seen.Add(e.Id)) list.Add(e);
+        return list;
+    }
+
+    private bool FindCore(string rowId, string id, out int year, out int month, out ProgressEntry entry)
+    {
+        year = 0; month = 0; entry = null!;
+        if (!ProgressLog.IsSafeRowId(rowId)) return false;
+        foreach (var (y, m) in ListFiles(rowId))
+        {
+            var found = LoadCore(rowId, y, m).Entries.FirstOrDefault(e => e.Id == id);
+            if (found == null) continue;
+            year = y; month = m; entry = found;
+            return true;
+        }
+        return false;
+    }
+
+    private List<(int Year, int Month)> ListFiles(string rowId)
+    {
+        var dir = RowDir(rowId);
+        var list = new List<(int, int)>();
+        if (dir == null || !Directory.Exists(dir)) return list;
+        try
+        {
+            foreach (var file in Directory.EnumerateFiles(dir, "*.json"))
+            {
+                var name = Path.GetFileNameWithoutExtension(file);
+                if (name.Length == 7 && name[4] == '-'
+                    && int.TryParse(name[..4], NumberStyles.None, CultureInfo.InvariantCulture, out var y)
+                    && int.TryParse(name[5..], NumberStyles.None, CultureInfo.InvariantCulture, out var m)
+                    && y is >= ProgressLog.MinYear and <= ProgressLog.MaxYear && m is >= 1 and <= 12)
+                    list.Add((y, m));
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            AppLog.Write("progress", "could not list " + dir + " (" + ex.Message + ")");
+        }
+        return list;
+    }
+
+    private ProgressMonth LoadCore(string rowId, int year, int month)
+    {
+        var key = (rowId, year, month);
+        if (_files.TryGetValue(key, out var cached)) return cached;
+        var loaded = new ProgressMonth();
+        var path = FilePath(rowId, year, month);
+        if (path != null && File.Exists(path))
+        {
+            try
+            {
+                var info = new FileInfo(path);
+                if (info.Length > ProgressLog.MaxFileBytes)
+                {
+                    Quarantine(path, "larger than " + ProgressLog.MaxFileBytes + " bytes");
+                }
+                else
+                {
+                    var issues = new List<string>();
+                    if (!ProgressLog.TryParse(File.ReadAllText(path), year, month, out var parsed, issues))
+                        Quarantine(path, issues.Count > 0 ? issues[0] : "could not read");
+                    else
+                    {
+                        loaded = parsed;
+                        if (issues.Count > 0)
+                            AppLog.Write("progress", Path.GetFileName(path) + ": " + string.Join("; ", issues));
+                    }
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+            {
+                AppLog.Write("progress", "could not read " + Path.GetFileName(path) + " (" + ex.Message + ")");
+                if (ex is JsonException) Quarantine(path, ex.Message);
+            }
+        }
+        _files[key] = loaded;
+        Adopt(rowId, year, month, loaded);
+        return loaded;
+    }
+
+    /// <summary>An entry whose date is another month is moved into that month's file.</summary>
+    private void Adopt(string rowId, int year, int month, ProgressMonth loaded)
+    {
+        var path = FilePath(rowId, year, month);
+        if (path == null || !_adopting.Add(path)) return;
+        try
+        {
+            var foreign = loaded.Entries.Where(e => e.Date.Year != year || e.Date.Month != month).ToList();
+            if (foreign.Count == 0) return;
+            foreach (var e in foreign) loaded.Entries.Remove(e);
+            SaveCore(rowId, year, month, loaded);
+            foreach (var e in foreign)
+            {
+                var dest = LoadCore(rowId, e.Date.Year, e.Date.Month);
+                if (dest.Entries.Any(x => x.Id == e.Id)) continue;
+                if (dest.Entries.Count >= ProgressLog.MaxPerMonth)
+                {
+                    AppLog.Write("progress", "could not move " + e.Id + " (month is full); left out of " + year + "-" + month.ToString("00", CultureInfo.InvariantCulture));
+                    continue;
+                }
+                dest.Entries.Add(e);
+                SaveCore(rowId, e.Date.Year, e.Date.Month, dest);
+                AppLog.Write("progress", "moved entry dated " + e.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " into its month file");
+            }
+        }
+        finally { _adopting.Remove(path); }
+    }
+
+    private bool SaveCore(string rowId, int year, int month, ProgressMonth data)
+    {
+        var path = FilePath(rowId, year, month);
+        if (path == null) return false;
+        try
+        {
+            if (data.Entries.Count == 0)
+            {
+                if (File.Exists(path)) File.Delete(path);
+                var dir = Path.GetDirectoryName(path);
+                if (dir != null && Directory.Exists(dir) && !Directory.EnumerateFileSystemEntries(dir).Any())
+                    Directory.Delete(dir);
+                _files[(rowId, year, month)] = data;
+                return true;
+            }
+            var tmp = path + ".tmp";
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(tmp, ProgressLog.MonthJson(data));
+            if (File.Exists(path))
+            {
+                try { File.Replace(tmp, path, null); _files[(rowId, year, month)] = data; return true; }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or PlatformNotSupportedException)
+                {
+                    AppLog.Write("progress", "File.Replace failed (" + ex.Message + ") → move");
+                }
+            }
+            File.Move(tmp, path, overwrite: true);
+            _files[(rowId, year, month)] = data;
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            AppLog.Write("progress", "could not write " + year + "-" + month.ToString("00", CultureInfo.InvariantCulture) + " (" + ex.Message + ")");
+            return false;
+        }
+    }
+
+    private void Invalidate(string rowId) => _totals.Remove(rowId);
+
+    private string? RowDir(string rowId)
+    {
+        if (!ProgressLog.IsSafeRowId(rowId)) return null;
+        var dir = Path.GetFullPath(Path.Combine(Root, rowId));
+        var root = Path.GetFullPath(Root);
+        if (!dir.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal)) return null;
+        return dir;
+    }
+
+    private string? FilePath(string rowId, int year, int month)
+    {
+        var dir = RowDir(rowId);
+        if (dir == null) return null;
+        return Path.Combine(dir, year.ToString("0000", CultureInfo.InvariantCulture) + "-" + month.ToString("00", CultureInfo.InvariantCulture) + ".json");
+    }
+
+    private static void Quarantine(string path, string why)
+    {
+        var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+        var bad = path + ".bad-" + stamp;
+        for (var i = 1; File.Exists(bad); i++) bad = path + ".bad-" + stamp + "-" + i;
+        try { File.Move(path, bad); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { bad = path; AppLog.Write("progress", "could not set aside the file (" + ex.Message + ")"); }
+        AppLog.Write("progress", why + "; kept as " + Path.GetFileName(bad));
+    }
+}

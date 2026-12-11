@@ -22,6 +22,7 @@ dotnet run -c Release --project tests/LangTests
 dotnet run -c Release --project tests/AlertUiTests
 dotnet run -c Release --project tests/WallpaperTests
 dotnet run -c Release --project tests/DaysTests
+dotnet run -c Release --project tests/ProgressTests
 dotnet run -c Release --project tests/StartTests
 dotnet run -c Release --project tests/ExcelTests
 dotnet run -c Release --project tests/SoundTests

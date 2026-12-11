@@ -125,7 +125,7 @@ public static class Exporter
     /// RAW rows from a document for <see cref="Export"/>: all columns, all rows except trailing blank ones, hide-done respected,
     /// each row with its recurrence code.
     /// </summary>
-    public static (List<string> Headers, List<TaskRow> Rows) FromDocument(NoteDocument doc, bool respectHideDone = true)
+    public static (List<string> Headers, List<TaskRow> Rows) FromDocument(NoteDocument doc, bool respectHideDone = true, Func<int, int, string?>? display = null)
     {
         var headers = doc.Columns.ToList();
         var statusCol = doc.StatusColumnIndex();
@@ -136,7 +136,7 @@ public static class Exporter
             if (respectHideDone && doc.HideDone && statusCol >= 0 && TaskStatuses.IsDone(doc.GetCell(r, statusCol))) continue;
             var cells = new string[headers.Count];
             for (var c = 0; c < headers.Count; c++)
-                cells[c] = doc.GetCell(r, c);
+                cells[c] = display?.Invoke(r, c) ?? doc.GetCell(r, c);
             rows.Add(new TaskRow(cells, doc.Recurrence.TryGetValue(doc.RowIdAt(r), out var rec) ? rec : null));
             docRows.Add(r);
         }

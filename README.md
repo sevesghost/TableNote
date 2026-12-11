@@ -4,7 +4,7 @@
 
 A lightweight, Excel-like task table for Windows with due-date and advance reminders, built with Avalonia on .NET 10.
 
-Current version: **2.8.0** (8 December 2026). The interface is English by default; switch to Thai in **View → Language**. English manual: [`docs/manual-en.md`](docs/manual-en.md).
+Current version: **2.9.0** (11 December 2026). The interface is English by default; switch to Thai in **View → Language**. English manual: [`docs/manual-en.md`](docs/manual-en.md).
 
 ## What is TableNote?
 
@@ -12,6 +12,7 @@ TableNote is a small editable table for keeping track of tasks. Each row is a ta
 
 ## Features
 
+- **Progress log (2.9.0):** **Table → Add progress log column** (or **Column settings… → Progress log**) adds a column whose cells show a short summary, for example **📝 12 · latest 10 Dec**. Click a cell for a pop-up in the same style as the days counter: type what was done and press Enter, then a clean list, newest first, grouped by day. A past month is faded until you click **Edit**. Search covers every month, and the month on screen exports to `.csv` or `.xlsx`. Entries are kept in `logs/<row id>/2026-12.json` next to `note.json` (one file per row per month). Deleting a row keeps those files. See [Progress log](#progress-log).
 - **Zoom (2.8.0):** the status bar (bottom right) has an Excel-style control: **−**, a slider, **+**, and a percent you can click and type (10–400%, for example 85). 100% is the middle of the slider; dragging snaps by 10% and sticks to 100% when it passes close by. **−** and **+** go to the next multiple of 10 (85 becomes 90 or 80). Ctrl+0 returns to 100%. The table scales as a whole (text, rows, columns, padding, borders) so its shape stays, and the text stays sharp. The level is remembered in `settings.json`. Ctrl+mouse wheel and Ctrl++ / Ctrl+− add or subtract 10, and the toolbar **A− / 100% / A+** buttons match the status-bar buttons.
 - **Calendar (2.7.0):** **Calendar** on the toolbar (F9, **Table → Calendar…**, or the tray menu) shows the month with every row that has a due date on its day — time and title, coloured like the table — and the details when you point at a day. Click a day for its pop-up table: the table's own rows due that day; **+ Row** adds one, and what you type there is in the table at once, and the other way round. Reminders work as for every row. The calendar can also sit on the wallpaper at the bottom right. See [Calendar](#calendar).
 - **Draw on the table, in layers (2.6.1.1):** **Draw** on the toolbar turns drawing on: pen, eraser, ruler (Shift for 15° steps), Clear all, pen colour, size, sharpness 0–100 % per layer (clear to faded), undo / redo, and pictures you can move and resize. Up to 10 layers, each shown or hidden with a tick (also **View → Note layers**). **Pictures in cells:** right-click a cell → **Insert picture in cell…**; the cell's **Picture ▾ / ▸** button shows or hides it. Kept in `layers.json` and `images/` next to `note.json`.
@@ -134,6 +135,16 @@ The in-app Help (**Help → Help** in the menu bar, or Help / วิธีใช
 | Status bar − / slider / + | Zoom; click the percent to type an exact size (double-click it for 100%) |
 | Ctrl+Home / Ctrl+End | Go to the first cell / the last cell of the last row |
 
+## Progress log
+
+**Table → Add progress log column** adds a **Progress** column just before the status column. You can also set an existing column's type to **Progress log** in **Column settings…**. The cell does not hold the entries: it shows a count and the latest date (`📝 12 · latest 10 Dec`, or `📝 12 · ล่าสุด 10 ธ.ค.` in Thai). Click it, or press Space, to open the log.
+
+The pop-up uses the same colours and font as the days counter. At the top, a one-line box adds today's entry when you press Enter. Below that, entries are newest first, with the date shown once per day, a thin week line, light stripes and no heavy grid. The columns are the day-count since the row's start date (from the days counter, blank when the row has none), what was done, a status dot (**Continue**, **Waiting**, **Blocked**, **Done**) and notes, which appear only when an entry has them. Change the date and the entry moves into that month's file.
+
+**‹ ›** moves by month. In Thai the heading uses the Buddhist year (`ธ.ค. 2569`). The drop-down lists only months that have entries, with the count. A past month is shown slightly faded until you click **Edit**. **Search all months** looks through every file. **CSV** and **Excel** export the month in the heading (dates as `yyyy-MM-dd`).
+
+Files live in `logs/<row id>/` next to `note.json`, so `TABLENOTE_DATA` is respected. A file that cannot be read is renamed aside (`*.bad-…`) and noted in `tablenote.log`; TableNote stays open. Deleting a row does not delete its logs (the confirmation says so, and an empty row that only has a log still asks). Ctrl+Z does not undo log entries; it does bring a deleted row back, and the log is still there because the files were kept. `note.json` stays format version 6. The only change is the column type `progress`, which an older build reads as plain text and leaves the `logs` folder alone.
+
 ## Days counter
 
 **Table → Add days counter column** adds a column (just before the status column) that counts the days since each row's start date. Rows that are not done start today and a new row starts on the day it is added; you can also turn an empty column into one with **Column settings… → Type: Days counter**. The cell shows "Today", "1 day", "150 days"; a row set to **Done** stops counting and shows how long it took ("42 days ✓").
@@ -203,6 +214,7 @@ Due dates are exported as `yyyy-MM-dd`, or `yyyy-MM-dd HH:mm` when a time is set
 - Windows: `%APPDATA%\TableNote\note.json`
 - Linux: `~/.local/share/TableNote/note.json`
 - Or set the `TABLENOTE_DATA` environment variable to a full file path.
+- Progress log (2.9.0): `logs/<row id>/yyyy-MM.json` next to `note.json`, one file per row per month. The entries are not inside `note.json`. A broken file is kept as `yyyy-MM.json.bad-…`. Deleting a row does not delete this folder.
 - Layers and pictures (2.6.1.1): `layers.json` next to `note.json` (the layers, their drawing and pictures, the pen settings and the pictures in cells; the file before is kept as `layers.json.prev`), and the picture files in an `images` folder beside it. `note.json` and its format are unchanged. At most 10 layers, 100 pictures on layers, 400,000 points, 20 MB per picture.
 - Wallpaper mode (Windows): `%LOCALAPPDATA%\TableNote\wallpaper\`, or a `wallpaper` folder next to `note.json` when `TABLENOTE_DATA` is set.
 - Calendar (2.7.0): nothing of its own in `note.json` (its items are the rows with a due date). Its settings are in `settings.json`: `calendarWallpaper` (`corner` / `only`), `calendarWeekStart` (`1` = Monday) and `calendarHideDone`, each written only when it is not the default.

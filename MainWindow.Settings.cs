@@ -94,6 +94,7 @@ public partial class MainWindow
             case ColumnTypes.Choice: return MakeChoiceCell(row, column, bg, setting.Options);
             case ColumnTypes.Check: return MakeCheckCell(row, column, bg);
             case ColumnTypes.Days: return MakeDaysCell(row, column, bg); // 2.6.0
+            case ColumnTypes.Progress: return MakeProgressCell(row, column, bg); // 2.9.0
             default: return null;
         }
     }

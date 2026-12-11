@@ -49,8 +49,16 @@ public partial class MainWindow
                 ? ColumnLetter(c) + (r + 1)
                 : ColumnLetter(s.Left) + (s.Top + 1) + ":" + ColumnLetter(s.Right) + (s.Bottom + 1);
             var raw = doc.GetCell(r, c);
-            FormulaBox.Text = c == doc.StatusColumnIndex() && raw.Length > 0 ? TaskStatuses.Label(TaskStatuses.DisplayCode(raw)) : raw;
-            FormulaBox.IsReadOnly = ColumnSettingsOps.IsSystemColumn(doc, c);
+            if (ProgressLog.IsColumn(doc, c))
+            {
+                FormulaBox.Text = _progress.Summary(doc.RowIdAt(r), DateTime.Now);
+                FormulaBox.IsReadOnly = true;
+            }
+            else
+            {
+                FormulaBox.Text = c == doc.StatusColumnIndex() && raw.Length > 0 ? TaskStatuses.Label(TaskStatuses.DisplayCode(raw)) : raw;
+                FormulaBox.IsReadOnly = ColumnSettingsOps.IsSystemColumn(doc, c);
+            }
         }
     }
 

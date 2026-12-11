@@ -92,6 +92,7 @@ public partial class MainWindow
         var doc = _session.Doc;
         var skip = new HashSet<int> { doc.StatusColumnIndex(), doc.DueColumnIndex() };
         foreach (var c in DaysCounter.ColumnIndexes(doc)) skip.Add(c);
+        foreach (var c in ProgressLog.ColumnIndexes(doc)) skip.Add(c);
         for (var c = 0; c < doc.Columns.Count; c++)
         {
             if (skip.Contains(c)) continue;

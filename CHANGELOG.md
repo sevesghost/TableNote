@@ -4,6 +4,28 @@
 
 Notes for every published release. Downloads are on the [Releases](https://github.com/sevesghost/TableNote/releases) page.
 
+## v2.9.0 (11 December 2026)
+
+ภาษาไทย
+
+TableNote 2.9.0 เพิ่มคอลัมน์บันทึกความคืบหน้า เก็บเป็นไฟล์รายเดือนข้าง note.json
+
+ใหม่: **ตาราง → เพิ่มคอลัมน์บันทึกความคืบหน้า** (หรือ **ตั้งค่าคอลัมน์… → บันทึกความคืบหน้า**) แต่ละแถวแสดงสรุปสั้น ๆ เช่น `📝 12 · ล่าสุด 10 ธ.ค.` คลิกช่อง (หรือกด Space) เพื่อเปิดหน้าต่างสีเดียวกับหน้าต่างนับวัน
+ใหม่: ด้านบนมีช่องบรรทัดเดียว กด Enter เพื่อเพิ่มรายการของวันนี้ทันที รายการเรียงใหม่สุดอยู่บน วันที่แสดงครั้งเดียวต่อวัน มีเส้นบางบอกสัปดาห์ แถบสีสลับอ่อน ไม่มีตารางเส้นหนา คอลัมน์มีไม่เกิน 5: วันที่ (ค่าเริ่มต้นคือวันนี้ แก้ได้) วันที่นับจากวันเริ่มของแถวถ้ามีคอลัมน์นับวัน (ไม่มีก็เว้นว่าง) สิ่งที่ทำ สถานะเป็นจุดสี (ทำต่อ / รอ / ติดขัด / เสร็จ) และหมายเหตุซึ่งซ่อนไว้จนกว่าจะมีข้อความ ไม่มีคอลัมน์เวลา
+ใหม่: หัวหน้าต่างมี ‹ เดือน › ภาษาไทยแสดงปี พ.ศ. เช่น `ธ.ค. 2569` และรายการเฉพาะเดือนที่มีรายการพร้อมจำนวน เดือนที่ผ่านมาแสดงจางและต้องกด **แก้ไข** ก่อนจึงจะแก้ได้ ค้นหาได้ทุกเดือน ส่งออกเดือนที่เปิดอยู่เป็น `.csv` และ `.xlsx`
+ไฟล์: `logs/<รหัสแถว>/2026-12.json` ข้าง `note.json` (ตาม `TABLENOTE_DATA`) รายการอยู่ในไฟล์ของวันที่ของมัน การย้ายวันที่คือการย้ายไฟล์ ไฟล์ที่อ่านไม่ได้จะถูกเก็บเป็น `*.bad-…` และบันทึกลง `tablenote.log` โปรแกรมไม่ปิด การลบแถวไม่ลบไฟล์บันทึก (ถามเมื่อแถวว่างแต่มีบันทึก และข้อความยืนยันบอกว่าบันทึกยังอยู่) Ctrl+Z ไม่ย้อนรายการในบันทึก แต่ย้อนการลบแถวได้และบันทึกยังอยู่
+ความเข้ากันได้: `note.json` ยังเป็นรุ่น 6 สิ่งที่เพิ่มคือชนิดคอลัมน์ `progress` รุ่นเก่าเปิดไฟล์ได้ (อ่านชนิดนี้เป็นข้อความ) และไม่แตะโฟลเดอร์ `logs` รุ่นนี้มีทุกอย่างของ 2.8.0 ด้วย
+
+English
+
+TableNote 2.9.0 adds a progress log column, kept in monthly files next to note.json.
+
+New: **Table → Add progress log column** (or **Column settings… → Progress log**). Each row shows a short summary, for example `📝 12 · latest 10 Dec`. Click the cell (or press Space) for a pop-up in the same colours as the days counter.
+New: a one-line box at the top; Enter adds today's entry at once. Entries are newest first, the date is shown once per day, with a thin week line, light stripes and no heavy grid. At most five columns: Date (today until you change it), the day since the row's start date when a days counter is present (blank otherwise), what was done, a status dot (Continue / Waiting / Blocked / Done) and notes, hidden until they have text. No time column.
+New: ‹ month › in the header. Thai shows the Buddhist year, for example `ธ.ค. 2569`. The list offers only months that have entries, with the count. A past month is faded until you click **Edit**. Search covers every month. The month on screen exports to `.csv` and `.xlsx`.
+Files: `logs/<row id>/2026-12.json` next to `note.json` (`TABLENOTE_DATA` is respected). An entry lives in the file of its date; changing the date moves it. A file that cannot be read is kept as `*.bad-…` and noted in `tablenote.log`; TableNote stays open. Deleting a row does not delete the log (an empty row that only has a log still asks, and the confirmation says the notes are kept). Ctrl+Z does not undo log entries; undoing a row delete brings the log back because the files were kept.
+Compatibility: `note.json` stays version 6. The new column type is `progress`. An older build still opens the file (it reads that type as text) and leaves the `logs` folder alone. This version also has everything of 2.8.0.
+
 ## v2.8.0 (8 December 2026)
 
 ภาษาไทย

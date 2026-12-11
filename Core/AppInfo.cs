@@ -2,9 +2,9 @@ namespace TableNote;
 
 public static class AppInfo
 {
-    public const string Version = "2.8.0";
+    public const string Version = "2.9.0";
     public const string ConfirmedCommit = "rewrite-" + Version;
-    public const string BuildNote = "วันบิลด์: 8 ธันวาคม 2026 (เวลาไทย UTC+7) — แถบซูมแบบ Excel 10–400%";
+    public const string BuildNote = "วันบิลด์: 11 ธันวาคม 2026 (เวลาไทย UTC+7) — บันทึกความคืบหน้าเป็นไฟล์รายเดือน";
 
     public static string HelpText => Localizer.Current == "th" ? HelpTextTh : HelpTextEn;
     public static string LogText => Localizer.Current == "th" ? LogTextTh : LogTextEn;
@@ -48,7 +48,7 @@ F7 / F8 :: add a column / delete the selected columns
 Drag ⋮⋮ beside a row number :: move the row (select several rows first to move them together)
 Drag ⋮⋮ on a header :: move the column
 Alt+Shift+arrows :: move the row up / down, or the column left / right
-Right-click a header → Column settings… :: name, width and type (text / number / choice / checkbox / days counter)
+Right-click a header → Column settings… :: name, width and type (text / number / choice / checkbox / days counter / progress log)
 Right-click a row number → Row color / Highlight row :: a row color replaces the status color; a highlighted row gets an orange number
 
 # Copy, paste and find
@@ -63,7 +63,7 @@ Ctrl+Z :: undo — the last 100 steps are remembered
 Ctrl+Y or Ctrl+Shift+Z :: redo (forward again)
 Table → Undo / Redo :: also in the menu, with the name of the step
 While you type in a cell, Ctrl+Z first takes back the letters in that cell.
-Not undone with Ctrl+Z: alert boxes, and progress notes in the days pop-up.
+Not undone with Ctrl+Z: alert boxes, progress notes in the days pop-up, and entries in the progress log.
 
 # Reminders
 Due :: calendar + HH:mm (24-hour); dates are CE (a B.E. year such as 09/11/2569 becomes 2026)
@@ -97,6 +97,16 @@ Table → Add days counter column :: each row shows the days since its start (15
 Click a days cell (or Space) :: the start date, the status and since when, the last update, and the row's history
 Progress notes :: type one and press Enter to add it; Edit (or a double-click) changes it; ✕ then Delete? removes it
 History is kept from the day the table got a days column. Exports keep the start date; pictures, print and the wallpaper show the days.
+
+# Progress log
+Table → Add progress log column :: each row shows a short summary, for example 📝 12 · latest 10 Dec
+Click the cell (or Space) :: a pop-up of what was done, newest first, one row per entry (same colours as the days pop-up)
+Columns :: date (today, until you change it) · the day since the start, from the days counter when the row has one · what was done · a status (Continue / Waiting / Blocked / Done) · notes, shown only when they have text
+Type at the top and press Enter :: adds an entry for today
+‹ month › :: another month (Thai shows the Buddhist year, for example ธ.ค. 2569). The list offers only months that have entries. A past month is faded until you click Edit
+Search :: looks through every month
+Export :: the month on screen, as .csv or .xlsx
+Files :: logs/<row id>/2026-12.json next to note.json, one file per row per month. An entry lives in the file of its date. Deleting the row keeps the files. A file that can't be read is set aside and logged.
 
 # Alert boxes
 Table → Add alert box :: text boxes above the table; + Alert adds more
@@ -221,7 +231,7 @@ F7 / F8 :: เพิ่มคอลัมน์ / ลบคอลัมน์ท
 ลาก ⋮⋮ ข้างเลขแถว :: ย้ายแถว (เลือกหลายแถวก่อน แล้วลากไปพร้อมกันได้)
 ลาก ⋮⋮ ที่หัวคอลัมน์ :: ย้ายคอลัมน์
 Alt+Shift+ลูกศร :: ย้ายแถวขึ้น / ลง หรือย้ายคอลัมน์ซ้าย / ขวา
-คลิกขวาหัวคอลัมน์ → ตั้งค่าคอลัมน์… :: ชื่อ ความกว้าง และชนิด (ข้อความ / ตัวเลข / ตัวเลือก / ช่องติ๊ก / นับวัน)
+คลิกขวาหัวคอลัมน์ → ตั้งค่าคอลัมน์… :: ชื่อ ความกว้าง และชนิด (ข้อความ / ตัวเลข / ตัวเลือก / ช่องติ๊ก / นับวัน / บันทึกความคืบหน้า)
 คลิกขวาเลขแถว → สีแถว / ไฮไลต์แถว :: สีแถวใช้แทนสีตามสถานะ ไฮไลต์แถว = เลขแถวเป็นสีส้ม
 
 # คัดลอก วาง และค้นหา
@@ -236,7 +246,7 @@ Ctrl+Z :: ย้อนกลับ จำได้ 100 ครั้งล่า�
 Ctrl+Y หรือ Ctrl+Shift+Z :: ทำซ้ำ (ไปข้างหน้า)
 ตาราง → ย้อนกลับ / ทำซ้ำ :: ในเมนูก็มี และบอกชื่อการกระทำที่จะย้อน
 ระหว่างพิมพ์ในช่อง Ctrl+Z จะย้อนตัวอักษรในช่องนั้นก่อน
-ย้อนด้วย Ctrl+Z ไม่ได้: กล่องแจ้งเตือน และบันทึกความคืบหน้าในหน้าต่างนับวัน
+ย้อนด้วย Ctrl+Z ไม่ได้: กล่องแจ้งเตือน บันทึกความคืบหน้าในหน้าต่างนับวัน และรายการในบันทึกความคืบหน้า
 
 # ตั้งเตือนงาน
 กำหนดส่ง :: ปฏิทิน + เวลา HH:mm (24 ชั่วโมง) เก็บเป็นปี ค.ศ. (พิมพ์ปี พ.ศ. เช่น 09/11/2569 จะแปลงเป็น 2026)
@@ -270,6 +280,16 @@ X (มุมหน้าต่าง) :: เลื่อน 10 นาทีท�
 คลิกช่องนับวัน (หรือกด Space) :: ดูวันรับงาน สถานะและตั้งแต่เมื่อไร อัปเดตล่าสุด และประวัติของแถว
 บันทึกความคืบหน้า :: พิมพ์แล้วกด Enter เพื่อเพิ่ม กด แก้ไข (หรือดับเบิลคลิก) เพื่อแก้ กด ✕ แล้ว ลบ? เพื่อลบ
 ประวัติเริ่มเก็บตั้งแต่ตารางมีคอลัมน์นับวัน ส่งออกไฟล์เก็บเป็นวันรับงาน ส่วนภาพ งานพิมพ์ และวอลเปเปอร์แสดงเป็นจำนวนวัน
+
+# บันทึกความคืบหน้า
+ตาราง → เพิ่มคอลัมน์บันทึกความคืบหน้า :: แต่ละแถวแสดงสรุปสั้น ๆ เช่น 📝 12 · ล่าสุด 10 ธ.ค.
+คลิกช่อง (หรือกด Space) :: เปิดรายการว่าทำอะไรไป ใหม่สุดอยู่บน แถวละรายการ (สีเดียวกับหน้าต่างนับวัน)
+คอลัมน์ :: วันที่ (วันนี้ จนกว่าจะแก้) · วันที่นับจากวันเริ่ม ถ้าแถวมีคอลัมน์นับวัน · สิ่งที่ทำ · สถานะ (ทำต่อ / รอ / ติดขัด / เสร็จ) · หมายเหตุ แสดงเมื่อมีข้อความ
+พิมพ์ด้านบนแล้วกด Enter :: เพิ่มรายการของวันนี้
+‹ เดือน › :: เดือนก่อนหรือถัดไป (ภาษาไทยแสดงปี พ.ศ. เช่น ธ.ค. 2569) รายการเดือนมีเฉพาะเดือนที่มีรายการ เดือนที่ผ่านมาจะจางจนกว่าจะกด แก้ไข
+ค้นหา :: ค้นทุกเดือน
+ส่งออก :: เดือนที่เปิดอยู่ เป็น .csv หรือ .xlsx
+ไฟล์ :: logs/<รหัสแถว>/2026-12.json ข้าง note.json แถวละหนึ่งไฟล์ต่อเดือน รายการอยู่ในไฟล์ของวันที่ของมัน ลบแถวแล้วไฟล์ยังอยู่ ไฟล์ที่อ่านไม่ได้จะถูกเก็บแยกและบันทึกลง log
 
 # กล่องแจ้งเตือน
 ตาราง → เพิ่มกล่องแจ้งเตือน :: กล่องข้อความเหนือตาราง ปุ่ม + กล่องแจ้งเตือน เพิ่มกล่องต่อไป
@@ -357,7 +377,10 @@ tablenote.log :: บันทึกการทำงานของโปรแ
 ").Replace("{VERSION}", Version);
 
     public static string LogTextEn { get; } =
-@"TableNote " + Version + @" — built 8 Dec 2026 (Bangkok time, UTC+7)
+@"TableNote " + Version + @" — built 11 Dec 2026 (Bangkok time, UTC+7)
+
+11 Dec 2026 — 2.9.0
+New: a progress log column (Table → Add progress log column, or Column settings → Progress log). The cell shows a short summary, for example ""📝 12 · latest 10 Dec"". Click it (or press Space) for a pop-up in the same colours as the days counter: a one-line box (Enter adds today's entry), then the entries newest first, grouped under the day, with light stripes. Columns: the date (change it and the entry moves into that month's file), the day since the row's start date when the table has a days counter, what was done, a status (Continue / Waiting / Blocked / Done) and notes, which stay hidden until they have text. ‹ › moves by month; in Thai the heading is the Buddhist year, for example ธ.ค. 2569. The list offers only months that have entries. A past month is faded until you click Edit. Search looks through every month. Export writes the month on screen as .csv or .xlsx. Each row keeps one JSON file per month in logs/<row id>/ next to note.json (TABLENOTE_DATA is respected). A file that can't be read is set aside and logged; TableNote stays open. Deleting a row keeps its logs. note.json stays version 6: the new column type is ""progress"", and an older build still opens the file.
 
 8 Dec 2026 — 2.8.0
 New: an Excel-style zoom on the status bar (bottom right): −, a slider, + and a percent you can click and type (for example 85, or Thai digits). The middle of the slider is 100%. Dragging snaps by 10% and sticks to 100% when you pass close. − and + go to the next multiple of 10 (85 becomes 90 or 80). Ctrl+0 returns to 100%. Zoom runs from 10% to 400% (was 80–200%). The whole table scales together — text, row heights, column widths, padding and borders — so the layout keeps its shape, and the text stays sharp. The menu, toolbar and status bar stay the same size. Ctrl+mouse wheel and Ctrl++ / Ctrl+− add or subtract 10. The toolbar A− / 100% / A+ buttons match − / + / 100%. The level is saved in settings.json (uiScale): a drag is written when you let go, other changes a moment later.
@@ -441,6 +464,9 @@ Popup left open no longer says 'missed'; wrong field types no longer wipe the ta
 @"ตารางโน้ต
 รุ่นที่แสดง: " + Version + @"
 " + BuildNote + @"
+
+11 ธ.ค. 2026 — 2.9.0
+ใหม่: คอลัมน์บันทึกความคืบหน้า (ตาราง → เพิ่มคอลัมน์บันทึกความคืบหน้า หรือ ตั้งค่าคอลัมน์ → บันทึกความคืบหน้า) ช่องแสดงสรุปสั้น ๆ เช่น ""📝 12 · ล่าสุด 10 ธ.ค."" คลิก (หรือกด Space) เพื่อเปิดหน้าต่างสีเดียวกับหน้าต่างนับวัน: ช่องบรรทัดเดียว (Enter เพิ่มรายการของวันนี้) แล้วรายการใหม่สุดอยู่บน จัดกลุ่มตามวัน มีแถบสีสลับบาง ๆ คอลัมน์: วันที่ (แก้แล้วรายการย้ายไปไฟล์ของเดือนนั้น) วันที่นับจากวันเริ่มถ้าตารางมีคอลัมน์นับวัน สิ่งที่ทำ สถานะ (ทำต่อ / รอ / ติดขัด / เสร็จ) และหมายเหตุซึ่งซ่อนไว้จนกว่าจะมีข้อความ ‹ › เลื่อนเดือน ภาษาไทยแสดงปี พ.ศ. เช่น ธ.ค. 2569 รายการเดือนมีเฉพาะเดือนที่มีรายการ เดือนที่ผ่านมาจะจางจนกว่าจะกด แก้ไข ค้นหาได้ทุกเดือน ส่งออกเดือนที่เปิดอยู่เป็น .csv หรือ .xlsx แต่ละแถวเก็บไฟล์ JSON เดือนละไฟล์ที่ logs/<รหัสแถว>/ ข้าง note.json (เคารพ TABLENOTE_DATA) ไฟล์ที่อ่านไม่ได้จะถูกเก็บแยกและบันทึกลง log โปรแกรมไม่ปิด ลบแถวแล้วไฟล์บันทึกยังอยู่ note.json ยังเป็นรุ่น 6: ชนิดคอลัมน์ใหม่คือ ""progress"" รุ่นเก่าเปิดไฟล์ได้
 
 8 ธ.ค. 2026 — 2.8.0
 ใหม่: ซูมแบบ Excel บนแถบสถานะ (มุมขวาล่าง): ปุ่ม − แถบเลื่อน ปุ่ม + และตัวเลขเปอร์เซ็นต์ที่คลิกแล้วพิมพ์ได้ (เช่น 85 หรือเลขไทย) ตรงกลางของแถบเลื่อนคือ 100% ลากแล้วขยับทีละ 10% และติดที่ 100% เมื่อลากผ่านใกล้ ปุ่ม − และ + ไปที่จำนวนเต็มสิบถัดไป (85 เป็น 90 หรือ 80) Ctrl+0 กลับเป็น 100% ซูมได้ตั้งแต่ 10% ถึง 400% (เดิม 80–200%) ตารางทั้งตารางขยายพร้อมกัน ทั้งตัวอักษร ความสูงแถว ความกว้างคอลัมน์ ช่องว่าง และเส้นขอบ สัดส่วนจึงไม่เปลี่ยน และตัวอักษรยังคม เมนู แถบเครื่องมือ และแถบสถานะขนาดเท่าเดิม Ctrl+ล้อเมาส์ และ Ctrl++ / Ctrl+− บวกหรือลบ 10 ปุ่ม A− / 100% / A+ บนแถบเครื่องมือทำเหมือน − / + / 100% ระดับซูมจำไว้ใน settings.json (uiScale) การลากบันทึกเมื่อปล่อยเมาส์ การซูมแบบอื่นบันทึกอีกครู่หนึ่ง

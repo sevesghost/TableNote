@@ -335,13 +335,21 @@ public partial class MainWindow
             return;
         }
         var ids = rows.Select(doc.RowIdAt).ToList();
+        var anyLogs = ids.Any(_progress.Has);
         _busy = true;
         try
         {
-            if (rows.Any(doc.RowHasContent) && !await _confirm.ConfirmAsync(Localizer.T("rows.delete_confirm", rows.Count)))
+            if (rows.Any(doc.RowHasContent) || anyLogs)
             {
-                StatusText.Text = Localizer.T("delete.canceled");
-                return;
+                var msg = rows.Any(doc.RowHasContent)
+                    ? Localizer.T("rows.delete_confirm", rows.Count)
+                    : Localizer.T("plog.delete_empty_keep_n", rows.Count);
+                if (anyLogs && rows.Any(doc.RowHasContent)) msg += "\n\n" + Localizer.T("plog.kept");
+                if (!await _confirm.ConfirmAsync(msg))
+                {
+                    StatusText.Text = Localizer.T("delete.canceled");
+                    return;
+                }
             }
         }
         finally { _busy = false; }
@@ -350,6 +358,7 @@ public partial class MainWindow
             var now = ids.Select(id => doc.RowIds.IndexOf(id)).Where(i => i >= 0).ToList(); // rows may have moved meanwhile
             var top = now.Count > 0 ? now.Min() : 0;
             var n = TableEdits.RemoveRows(doc, now);
+            foreach (var id in ids) _progress.OnRowDeleted(id); // files stay; undo brings the row id back
             Rebuild();
             if (_visibleRows.Count > 0)
             {
