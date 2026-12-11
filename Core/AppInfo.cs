@@ -2,9 +2,9 @@ namespace TableNote;
 
 public static class AppInfo
 {
-    public const string Version = "2.10.0";
+    public const string Version = "2.10.1";
     public const string ConfirmedCommit = "rewrite-" + Version;
-    public const string BuildNote = "วันบิลด์: 11 ธันวาคม 2026 (เวลาไทย UTC+7) — รูปแบบปี พ.ศ. หรือ ค.ศ.";
+    public const string BuildNote = "วันบิลด์: 11 ธันวาคม 2026 (เวลาไทย UTC+7) — ช่องวันแสดงปีตามรูปแบบปี";
 
     public static string HelpText => Localizer.Current == "th" ? HelpTextTh : HelpTextEn;
     public static string LogText => Localizer.Current == "th" ? LogTextTh : LogTextEn;
@@ -381,6 +381,10 @@ tablenote.log :: บันทึกการทำงานของโปรแ
     public static string LogTextEn { get; } =
 @"TableNote " + Version + @" — built 11 Dec 2026 (Bangkok time, UTC+7)
 
+11 Dec 2026 — 2.10.1
+Fixed: with Buddhist Era selected, the due-date box (and every other date box) still showed the Christian year, for example 21/12/2026 instead of 21/12/2569. It now shows the year you chose as soon as the window opens, and it changes as soon as you switch View → Year format. Typing or picking 21/12/2569 or 21/12/2026 still saves the Christian year in note.json.
+Fixed: the note at the top of View → Year format was cut off with an ellipsis. The whole note is visible.
+
 11 Dec 2026 — 2.10.0
 New: View → Year format (saved in settings.json as yearFormat: auto, be or ce). Auto follows the language: Thai shows the Buddhist year (2569), English the Christian year (2026). Buddhist Era and Christian Era force that year. It changes what you see — the progress log, the due date, the days counter, the calendar — and .csv, .xlsx and .txt exports. note.json and logs/<row id>/yyyy-MM.json stay Christian Era (yyyy-MM-dd), so sorting and another computer stay the same. You can still type either year. Progress-log search also finds 2569-12, 11/12/2569 and 11 ธ.ค., as well as 2569 and 2026-12. Export stays a Christian year unless you choose Buddhist Era, or Auto while the language is Thai. The shape is still yyyy-MM-dd text, never an Excel serial.
 
@@ -469,6 +473,10 @@ Popup left open no longer says 'missed'; wrong field types no longer wipe the ta
 @"ตารางโน้ต
 รุ่นที่แสดง: " + Version + @"
 " + BuildNote + @"
+
+11 ธ.ค. 2026 — 2.10.1
+แก้: เลือกพุทธศักราชแล้ว ช่องกำหนดส่ง (และช่องวันอื่น) ยังแสดงปี ค.ศ. เช่น 21/12/2026 แทน 21/12/2569 ตอนนี้แสดงปีที่เลือกตั้งแต่เปิดหน้าต่าง และเปลี่ยนทันทีเมื่อสลับ มุมมอง → รูปแบบปี พิมพ์หรือเลือก 21/12/2569 หรือ 21/12/2026 แล้ว note.json ยังเป็น ค.ศ.
+แก้: ข้อความช่วยในเมนู มุมมอง → รูปแบบปี ถูกตัดด้วย ... ทั้งประโยคอ่านได้แล้ว
 
 11 ธ.ค. 2026 — 2.10.0
 ใหม่: มุมมอง → รูปแบบปี จำไว้ใน settings.json (yearFormat: auto, be หรือ ce) อัตโนมัติตามภาษา: ไทยแสดง พ.ศ. (2569) อังกฤษแสดง ค.ศ. (2026) เลือก พ.ศ. หรือ ค.ศ. ได้ตลอด เปลี่ยนเฉพาะที่แสดง — บันทึกความคืบหน้า กำหนดส่ง นับวัน ปฏิทิน — และไฟล์ .csv .xlsx .txt note.json กับ logs/<รหัสแถว>/yyyy-MM.json ยังเป็น ค.ศ. (yyyy-MM-dd) การเรียงและเครื่องอื่นจึงไม่พัง พิมพ์ได้ทั้งสองแบบ ค้นบันทึกความคืบหน้าได้ด้วย 2569-12, 11/12/2569 และ 11 ธ.ค. รวมถึง 2569 และ 2026-12 ส่งออกเป็น ค.ศ. จนกว่าจะเลือก พ.ศ. หรืออัตโนมัติขณะภาษาเป็นไทย รูปแบบยังเป็นข้อความ yyyy-MM-dd ไม่ใช่เลขลำดับของ Excel

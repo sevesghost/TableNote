@@ -4,6 +4,26 @@
 
 Notes for every published release. Downloads are on the [Releases](https://github.com/sevesghost/TableNote/releases) page.
 
+## v2.10.1 (11 December 2026)
+
+ภาษาไทย
+
+TableNote 2.10.1 แก้ช่องวันที่ที่ยังแสดงปี ค.ศ. ทั้งที่เลือก พ.ศ. ไว้แล้ว และแก้ข้อความในเมนูรูปแบบปีที่อ่านไม่จบ
+
+แก้: เลือก **มุมมอง → รูปแบบปี → พุทธศักราช (พ.ศ.)** แล้วช่อง **กำหนดส่ง** ในตารางยังเป็น `21/12/2026` แทน `21/12/2569` ช่องวันทุกช่อง (กำหนดส่ง บันทึกความคืบหน้า นับวัน ปฏิทิน) แสดงปีที่เลือกตั้งแต่เปิดโปรแกรม และเปลี่ยนทันทีเมื่อสลับ พ.ศ. / ค.ศ. ไม่ต้องเปิดใหม่
+พิมพ์หรือเลือกจากปฏิทินได้ทั้ง `21/12/2569` และ `21/12/2026` วันที่ที่บันทึกใน `note.json` และ `logs/` ยังเป็น ค.ศ.
+แก้: บรรทัดคำอธิบายบนสุดของ **มุมมอง → รูปแบบปี** ถูกตัดด้วย `...` เพราะยาวกว่าความกว้างของเมนู ตอนนี้อ่านได้ทั้งประโยค ทั้งไทยและอังกฤษ
+รุ่นนี้มีทุกอย่างของ 2.10.0 ด้วย `note.json` ยังเป็นรุ่น 6
+
+English
+
+TableNote 2.10.1 fixes date boxes that kept showing the Christian year after Buddhist Era was selected, and the Year format note that was cut off.
+
+Fixed: with **View → Year format → Buddhist Era (B.E.)** checked, the **Due** box in the table still showed `21/12/2026` instead of `21/12/2569`. Every date box (due, progress log, days counter, calendar) shows the year you chose as soon as the window opens, and it updates as soon as you switch, with no restart.
+Typing a date or picking one from the calendar accepts both `21/12/2569` and `21/12/2026`. The date stored in `note.json` and `logs/` stays the Christian year.
+Fixed: the note at the top of **View → Year format** was cut off with `...` because it was wider than the menu. The whole sentence is visible, in Thai and in English.
+This version also has everything of 2.10.0. `note.json` stays version 6.
+
 ## v2.10.0 (11 December 2026)
 
 ภาษาไทย

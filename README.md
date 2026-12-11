@@ -4,7 +4,7 @@
 
 A lightweight, Excel-like task table for Windows with due-date and advance reminders, built with Avalonia on .NET 10.
 
-Current version: **2.10.0** (11 December 2026). The interface is English by default; switch to Thai in **View → Language**. Choose **View → Year format** when you want Buddhist Era (พ.ศ.) or Christian Era (ค.ศ.) on screen and in exported files. English manual: [`docs/manual-en.md`](docs/manual-en.md).
+Current version: **2.10.1** (11 December 2026). The interface is English by default; switch to Thai in **View → Language**. Choose **View → Year format** when you want Buddhist Era (พ.ศ.) or Christian Era (ค.ศ.) on screen and in exported files. English manual: [`docs/manual-en.md`](docs/manual-en.md).
 
 ## What is TableNote?
 
